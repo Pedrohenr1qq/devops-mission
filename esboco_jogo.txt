@@ -1,0 +1,68 @@
+A proposta é desenvolver jogos digitais que permitam aos estudantes aprender gerenciamento de projetos de software na prática, tomando decisões sobre tarefas, prazos, equipes, requisitos, orçamento e qualidade do produto.
+
+A ideia é transformar conceitos normalmente ensinados em aulas teóricas — como Sprint Planning, Daily Scrum, Product Backlog, WIP, burndown charts, histórias de usuário e gestão de riscos — em desafios que o jogador precisa superar para concluir um projeto.
+
+Os jogos podem ser desenvolvidos como aplicações web, utilizando tecnologias como PHP, JavaScript, Python, React ou frameworks de jogos. Também podem ser utilizados em disciplinas de Engenharia de Software, Gerenciamento de Projetos e Metodologias Ágeis.
+
+7. DevOps Mission — Da implementação à produção
+
+Conceito: um jogo no qual o jogador administra o ciclo de vida de uma aplicação, desde o desenvolvimento até a implantação em produção.
+
+A proposta integra práticas de desenvolvimento de software, testes, integração contínua, entrega contínua e monitoramento.
+
+Como funciona o jogo:
+
+O jogador trabalha em uma equipe responsável por um serviço web.
+
+Cada alteração no código pode gerar:
+
+    Novas funcionalidades.
+    Defeitos.
+    Conflitos de integração.
+    Falhas nos testes.
+    Problemas de implantação.
+    Incidentes em produção.
+
+O jogador precisa organizar o processo para que as entregas sejam frequentes e confiáveis.
+
+Mecânicas de jogo:
+
+    Integração contínua.
+    Pipelines de testes.
+    Revisão de código.
+    Implantação automatizada.
+    Monitoramento.
+    Rollback.
+    Gestão de incidentes.
+
+Implementação de uma fase: O deploy de sexta-feira
+
+A equipe precisa publicar uma nova versão do sistema.
+
+O jogador recebe três opções:
+
+    Implantar imediatamente, sem executar todos os testes.
+    Executar o pipeline completo antes da implantação.
+    Implantar gradualmente, monitorando os resultados.
+
+Após a implantação, o sistema apresenta aumento na taxa de erros.
+
+O jogador precisa analisar os indicadores e decidir se mantém a versão ou realiza um rollback.
+
+Condição de vitória: entregar a funcionalidade sem ultrapassar os limites estabelecidos para falhas e indisponibilidade.
+
+Principal aprendizado: entregar software envolve não apenas desenvolver funcionalidades, mas também garantir que elas possam ser disponibilizadas e mantidas de forma confiável.
+
+O jogo pode gerar um relatório com indicadores como:
+Indicador	O que avalia
+Lead time	Tempo entre a solicitação e a conclusão
+Cycle time	Tempo entre o início do trabalho e a conclusão
+Throughput	Quantidade de tarefas concluídas por período
+WIP médio	Quantidade média de tarefas em andamento
+Taxa de defeitos	Proporção de tarefas entregues com defeitos
+Cumprimento do prazo	Capacidade de concluir o projeto dentro do prazo
+Valor entregue	Benefício das funcionalidades concluídas
+
+Esses indicadores permitem comparar diferentes estratégias.
+
+O projeto deverá apresentar uma fase funcional, com início, objetivo, regras, decisões do jogador e condição de vitória.

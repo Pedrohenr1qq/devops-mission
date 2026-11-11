@@ -1,0 +1,17 @@
+# Ambientes e Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Love2D Builds / Dist
+*.love
+dist/
+build/
+build_cache/
