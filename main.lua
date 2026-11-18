@@ -1,35 +1,22 @@
--- DevOps Mission - Da Implementacao a Producao // Simulador de Operacoes SRE
+-- DevOps Mission - Simulador Visual de Pipelines CI/CD
 -- Desenvolvido em Lua / LÖVE 2D (Love2D 11.5)
 
 local Constants = require("src.constants")
 local Audio = require("src.audio")
-local Renderer = require("src.ui.renderer")
 local Toast = require("src.ui.toast")
+local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
 
 local TitleScreen = require("src.screens.title_screen")
+local PhaseSelectScreen = require("src.screens.phase_select_screen")
 local GameScreen = require("src.screens.game_screen")
 local ManualScreen = require("src.screens.manual_screen")
 local ReportScreen = require("src.screens.report_screen")
 
--- Suporte a Escala Proporcional com Letterboxing (1280x720 base)
-local scale = 1.0
-local offsetX = 0
-local offsetY = 0
 local testMode = false
 local testFrameCount = 0
 
-local function updateWindowScale()
-    local winW, winH = love.graphics.getDimensions()
-    local scaleX = winW / Constants.BASE_WIDTH
-    local scaleY = winH / Constants.BASE_HEIGHT
-    scale = math.min(scaleX, scaleY)
-    offsetX = math.floor((winW - (Constants.BASE_WIDTH * scale)) / 2)
-    offsetY = math.floor((winH - (Constants.BASE_HEIGHT * scale)) / 2)
-end
-
 function love.load(arg)
-    -- Verifica flag de teste headless CLI
     if arg then
         for _, a in ipairs(arg) do
             if a == "--test" then
@@ -39,44 +26,30 @@ function love.load(arg)
     end
 
     love.graphics.setDefaultFilter("linear", "linear")
-    updateWindowScale()
+    Viewport.update()
 
-    -- Inicializa subsistema de áudio
     Audio.init()
     Audio.playBgm()
 
-    -- Registra todas as telas no ScreenManager
     ScreenManager.register("title", TitleScreen)
+    ScreenManager.register("phases", PhaseSelectScreen)
     ScreenManager.register("game", GameScreen)
     ScreenManager.register("manual", ManualScreen)
     ScreenManager.register("report", ReportScreen)
 
-    -- Inicia na Tela 1: Title Screen
     ScreenManager.set("title")
-
-    -- Toast de boas-vindas
-    Toast.show("DevOps Mission inicializado com sucesso!", "[OK]", Constants.COLORS.CYAN)
 end
 
 function love.resize(w, h)
-    updateWindowScale()
-end
-
--- Converte coordenadas físicas do mouse para coordenadas lógicas da tela 1280x720
-local function toVirtualCoords(mx, my)
-    local vx = (mx - offsetX) / scale
-    local vy = (my - offsetY) / scale
-    return vx, vy
+    Viewport.update(w, h)
 end
 
 function love.update(dt)
-    -- Limita delta time para evitar saltos em caso de lag
     dt = math.min(dt, 0.1)
 
     ScreenManager.update(dt)
     Toast.update(dt)
 
-    -- Smoke test headless automatizado
     if testMode then
         testFrameCount = testFrameCount + 1
         if testFrameCount == 20 then
@@ -94,57 +67,56 @@ end
 
 function love.draw()
     local lg = love.graphics
+    local winW, winH = lg.getDimensions()
+    if winW <= 0 or winH <= 0 then return end
 
-    -- Fundo preto de letterboxing
-    lg.clear(0, 0, 0, 1)
+    -- Garante sincronia caso a janela seja maximizada sem disparar resize imediatamente
+    if winW ~= Viewport.winW or winH ~= Viewport.winH then
+        Viewport.update(winW, winH)
+    end
 
-    -- Escopo de renderização com escala proporcional
+    -- Fundo neutro de letterboxing para combinar com o tema light
+    lg.clear(226/255, 232/255, 240/255, 1)
+
     lg.push()
-    lg.translate(offsetX, offsetY)
-    lg.scale(scale, scale)
+    lg.translate(Viewport.offsetX, Viewport.offsetY)
+    lg.scale(Viewport.scale, Viewport.scale)
 
-    -- Recorte (scissor) do canvas lógico
-    lg.setScissor(offsetX, offsetY, Constants.BASE_WIDTH * scale, Constants.BASE_HEIGHT * scale)
+    local scissorW = math.max(1, math.floor(Constants.BASE_WIDTH * Viewport.scale))
+    local scissorH = math.max(1, math.floor(Constants.BASE_HEIGHT * Viewport.scale))
+    lg.setScissor(Viewport.offsetX, Viewport.offsetY, scissorW, scissorH)
 
-    -- Fundo da aplicação
-    lg.setColor(Constants.COLORS.BG_DARK)
+    lg.setColor(Constants.COLORS.BG_APP)
     lg.rectangle("fill", 0, 0, Constants.BASE_WIDTH, Constants.BASE_HEIGHT)
 
-    -- Desenha a tela ativa
     ScreenManager.draw()
-
-    -- Notificações Toast no topo
     Toast.draw()
 
-    -- Scanlines CRT sutis no topo de toda a UI
-    Renderer.drawScanlines(Constants.BASE_WIDTH, Constants.BASE_HEIGHT, 0.08)
-
-    -- Remove recorte e restaura transformação
     lg.setScissor()
     lg.pop()
 end
 
 function love.mousepressed(x, y, button)
-    local vx, vy = toVirtualCoords(x, y)
+    local vx, vy = Viewport.toVirtual(x, y)
     if vx >= 0 and vx <= Constants.BASE_WIDTH and vy >= 0 and vy <= Constants.BASE_HEIGHT then
         ScreenManager.mousepressed(vx, vy, button)
     end
 end
 
 function love.mousemoved(x, y, dx, dy)
-    local vx, vy = toVirtualCoords(x, y)
-    ScreenManager.mousemoved(vx, vy, dx / scale, dy / scale)
+    local vx, vy = Viewport.toVirtual(x, y)
+    local s = Viewport.scale > 0 and Viewport.scale or 1
+    ScreenManager.mousemoved(vx, vy, dx / s, dy / s)
 end
 
 function love.keypressed(key)
-    -- Atalhos Globais de Operações
     if key == "f11" or (key == "f" and love.keyboard.isDown("lctrl", "rctrl")) then
         local isFull = love.window.getFullscreen()
         love.window.setFullscreen(not isFull)
-        updateWindowScale()
+        Viewport.update()
     elseif key == "0" then
         local isMuted = Audio.toggleMute()
-        Toast.show(isMuted and "AUDIO MUTADO" or "AUDIO ATIVADO", "[SFX]", Constants.COLORS.CYAN)
+        Toast.show(isMuted and "Audio mutado" or "Audio ativado", "passed", Constants.COLORS.PRIMARY)
     else
         ScreenManager.keypressed(key)
     end

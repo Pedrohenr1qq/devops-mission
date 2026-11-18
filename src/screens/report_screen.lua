@@ -1,46 +1,89 @@
--- Tela 3: Relatório Pedagógico da Sprint & Pós-Morte SRE
+-- Tela 3: Relatório Final da Missão / Colapso do Sistema (Light UI)
 local Constants = require("src.constants")
 local Renderer = require("src.ui.renderer")
+local Fonts = require("src.ui.fonts")
+local Icons = require("src.ui.icons")
 local Button = require("src.ui.button")
+local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
 local State = require("src.game.state")
 local Metrics = require("src.game.metrics")
+local PipelineRunner = require("src.game.pipeline_runner")
 
 local ReportScreen = {
     buttons = {},
-    cachedMetrics = nil
+    closePipelineBtn = nil,
+    cachedMetrics = nil,
+    showFullPipeline = false,
+    fullPipelineData = nil,
+    time = 0
 }
 
 function ReportScreen.enter()
     ReportScreen.cachedMetrics = Metrics.calculate()
+    ReportScreen.showFullPipeline = false
+    ReportScreen.fullPipelineData = PipelineRunner.getAllPhasesSummary()
 
     ReportScreen.buttons = {
         Button.new({
-            x = 380, y = 635, w = 240, h = 45,
-            label = "Jogar Novamente [Sprint 01]", primary = true,
+            x = 225, y = 610, w = 240, h = 50,
+            icon = "rocket",
+            label = "Jogar Novamente",
+            primary = true,
             onClick = function()
-                State.reset()
+                State.reset(State.selectedPhaseIndex)
                 ScreenManager.set("game")
             end
         }),
         Button.new({
-            x = 660, y = 635, w = 240, h = 45,
-            label = "Voltar ao Menu Principal",
+            x = 495, y = 610, w = 275, h = 50,
+            icon = "server",
+            label = "Ver Pipeline Completa",
             onClick = function()
-                ScreenManager.set("title")
+                ReportScreen.showFullPipeline = true
+            end
+        }),
+        Button.new({
+            x = 800, y = 610, w = 240, h = 50,
+            icon = "git",
+            label = "Escolher Outra Fase",
+            onClick = function()
+                ScreenManager.set("phases")
             end
         })
     }
+
+    ReportScreen.closePipelineBtn = Button.new({
+        x = 530, y = 618, w = 220, h = 44,
+        label = "Voltar ao Relatorio",
+        primary = true,
+        onClick = function()
+            ReportScreen.showFullPipeline = false
+        end
+    })
 end
 
 function ReportScreen:update(dt)
-    local mx, my = love.mouse.getPosition()
+    ReportScreen.time = ReportScreen.time + dt
+    local mx, my = Viewport.getMousePosition()
+    if ReportScreen.showFullPipeline then
+        if ReportScreen.closePipelineBtn then
+            ReportScreen.closePipelineBtn:update(mx, my)
+        end
+        return
+    end
     for _, btn in ipairs(ReportScreen.buttons) do
         btn:update(mx, my)
     end
 end
 
 function ReportScreen:mousepressed(x, y, button)
+    if ReportScreen.showFullPipeline then
+        if ReportScreen.closePipelineBtn and ReportScreen.closePipelineBtn:mousepressed(x, y, button) then
+            return
+        end
+        return
+    end
     for _, btn in ipairs(ReportScreen.buttons) do
         if btn:mousepressed(x, y, button) then
             return
@@ -49,10 +92,18 @@ function ReportScreen:mousepressed(x, y, button)
 end
 
 function ReportScreen:keypressed(key)
+    if ReportScreen.showFullPipeline then
+        if key == "escape" or key == "space" or key == "return" then
+            ReportScreen.showFullPipeline = false
+        end
+        return
+    end
     if key == "space" or key == "return" or key == "1" then
         State.reset()
         ScreenManager.set("game")
-    elseif key == "escape" or key == "2" then
+    elseif key == "p" or key == "2" then
+        ReportScreen.showFullPipeline = true
+    elseif key == "escape" or key == "3" then
         ScreenManager.set("title")
     end
 end
@@ -61,110 +112,168 @@ function ReportScreen:draw()
     local lg = love.graphics
     local c = Constants.COLORS
     local m = ReportScreen.cachedMetrics or Metrics.calculate()
-
     local isVictory = (State.gameStatus == "victory")
 
-    -- Banner de Resultado
-    local bannerCol = isVictory and c.EMERALD or c.CRIMSON
-    local bannerBg = isVictory and { 0.04, 0.18, 0.1, 0.95 } or { 0.22, 0.04, 0.08, 0.95 }
+    Renderer.drawSubtleGrid(Constants.BASE_WIDTH, Constants.BASE_HEIGHT, 48)
 
-    Renderer.drawSlantedBox(120, 25, 1040, 95, 8, bannerBg, bannerCol, 2)
+    -- Card Hero de Resultado
+    local accent = isVictory and c.SUCCESS or c.DANGER
+    local softBg = isVictory and c.SUCCESS_SOFT or c.DANGER_SOFT
+    Renderer.drawCard(140, 48, 1000, 155, 16, c.BG_SURFACE, accent, 2, true)
 
-    lg.setFont(love.graphics.newFont(24))
-    lg.setColor(bannerCol)
-    local titleText = isVictory and "[SUCESSO] SPRINT CONCLUIDA! O DEPLOY DE SEXTA-FEIRA FOI UM SUCESSO!"
-                               or "[ALERTA] COLAPSO OPERACIONAL! OS SERVIDORES CAIRAM EM PRODUCAO!"
-    lg.print(titleText, 140, 40)
+    Icons.drawSystemIllustration(isVictory and "victory" or "collapse", 225, 125, 84, ReportScreen.time)
 
-    lg.setFont(love.graphics.newFont(13))
+    Renderer.drawBadge(295, 72, isVictory and "DEPLOY CONCLUIDO" or "SISTEMA EM COLAPSO", accent, softBg, Fonts.get(12))
+
+    Fonts.set(26)
     lg.setColor(c.TEXT_MAIN)
-    local subText = isVictory and string.format("Você entregou todas as %d tarefas da meta sem permitir que o cluster entrasse em colapso.", State.targetDeploys)
-                              or (State.defeatReason ~= "" and State.defeatReason or "O sistema atingiu o limite crítico de tolerância a falhas.")
-    lg.print(subText, 140, 75)
+    local titleText = isVictory
+        and "Todas as Pipelines Foram Entregues!"
+        or "A Infraestrutura Entrou em Colapso!"
+    lg.print(titleText, 295, 106)
 
-    -- Card de Pontuação e Rank
-    Renderer.drawSlantedBox(120, 135, 1040, 75, 6, c.BG_SURFACE, c.BORDER_TECH, 1)
-
-    lg.setFont(love.graphics.newFont(12))
+    Fonts.set(14)
     lg.setColor(c.TEXT_DIM)
-    lg.print("PONTUAÇÃO GERAL SRE:", 145, 150)
-    lg.setFont(love.graphics.newFont(22))
-    lg.setColor(c.CYAN)
-    lg.print(string.format("%d PTS", m.score), 145, 170)
+    local subText = isVictory
+        and "Excelente trabalho! Voce resolveu as falhas de CI/CD e manteve a producao estavel."
+        or (State.defeatReason ~= "" and State.defeatReason or "Decisoes criticas derrubaram a estabilidade dos servidores.")
+    lg.print(subText, 295, 146)
 
-    lg.setFont(love.graphics.newFont(12))
+    -- Card de Pontuação + Rank
+    Renderer.drawCard(140, 224, 1000, 100, 14, c.BG_SURFACE, c.BORDER, 1, true)
+
+    Fonts.set(12)
     lg.setColor(c.TEXT_DIM)
-    lg.print("CLASSIFICAÇÃO DE OPERAÇÕES:", 460, 150)
-    lg.setFont(love.graphics.newFont(18))
-    lg.setColor(c.EMERALD)
-    lg.print(m.rank, 460, 172)
+    lg.print("PONTUACAO FINAL", 180, 244)
+    Fonts.set(30)
+    lg.setColor(m.score >= 0 and c.PRIMARY or c.DANGER)
+    lg.print(string.format("%d pts", m.score), 180, 268)
 
-    lg.setFont(love.graphics.newFont(12))
+    Fonts.set(12)
     lg.setColor(c.TEXT_DIM)
-    lg.print("TEMPO DE SPRINT RESTANTE:", 840, 150)
-    local remM = math.floor(State.sprintTimer / 60)
-    local remS = math.floor(State.sprintTimer % 60)
-    lg.setFont(love.graphics.newFont(18))
-    lg.setColor(c.AMBER)
-    lg.print(string.format("%02d:%02d", remM, remS), 840, 172)
+    lg.print("CLASSIFICACAO", 480, 244)
+    Fonts.set(22)
+    lg.setColor(accent)
+    lg.print(m.rank, 480, 272)
 
-    -- Grade de 6 Métricas Ágeis (Cards 3x2)
-    local metricsData = {
-        { name = "Throughput (Entregas / Minuto)", val = string.format("%.1f deploys/min", m.throughput), desc = "Volume de entregas de valor por unidade de tempo", col = c.CYAN },
-        { name = "Lead Time Médio por Tarefa", val = string.format("%.1f segundos", m.leadTimeSec), desc = "Tempo médio entre início do card e publicação", col = c.CYAN },
-        { name = "Taxa de Defeitos em Deploys", val = string.format("%.1f%%", m.defectRate), desc = "Proporção de publicações que falharam em produção", col = (m.defectRate > 20 and c.CRIMSON or c.EMERALD) },
-        { name = "Uptime Saudável do Cluster", val = string.format("%.1f%%", m.uptime), desc = "Tempo em que os microsserviços estiveram saudáveis", col = (m.uptime > 75 and c.EMERALD or c.AMBER) },
-        { name = "Rollbacks de Emergência", val = string.format("%d executados", m.rollbacks), desc = "Reversões rápidas que evitaram desastres maiores", col = c.AMBER },
-        { name = "Satisfação Final do Cliente", val = string.format("%d%%", m.clientSatisfaction), desc = "Nível de confiança dos usuários na estabilidade", col = (m.clientSatisfaction > 60 and c.EMERALD or c.CRIMSON) },
+    Fonts.set(12)
+    lg.setColor(c.TEXT_DIM)
+    lg.print("ESTABILIDADE FINAL", 910, 244)
+    Fonts.set(26)
+    lg.setColor(m.health >= 60 and c.SUCCESS or (m.health >= 30 and c.WARNING or c.DANGER))
+    lg.print(string.format("%d%%", m.health), 910, 270)
+
+    -- 4 Cards Visuais de Métricas
+    local cards = {
+        { icon = "rocket", label = "Fases Concluidas", val = string.format("%d / %d", m.phasesCompleted, m.totalPhases), col = c.PRIMARY, bg = c.PRIMARY_SOFT },
+        { icon = "shield", label = "Correcoes Reais", val = tostring(m.fixesApplied), col = c.SUCCESS, bg = c.SUCCESS_SOFT },
+        { icon = "wrench", label = "Paliativos Usados", val = tostring(m.workaroundsUsed), col = c.WARNING, bg = c.WARNING_SOFT },
+        { icon = "alert",  label = "Falhas Agravadas", val = tostring(m.aggravations), col = c.DANGER, bg = c.DANGER_SOFT },
     }
 
-    local cardW = 330
-    local cardH = 90
-    local startX = 120
-    local startY = 225
-    local gapX = 25
-    local gapY = 15
+    local cw, ch, gap = 232, 130, 24
+    for i, card in ipairs(cards) do
+        local cx = 140 + (i - 1) * (cw + gap)
+        local cy = 350
+        Renderer.drawCard(cx, cy, cw, ch, 14, c.BG_SURFACE, c.BORDER, 1, true)
 
-    for i, md in ipairs(metricsData) do
-        local row = math.floor((i - 1) / 3)
-        local col = (i - 1) % 3
-        local mx = startX + col * (cardW + gapX)
-        local my = startY + row * (cardH + gapY)
+        lg.setColor(card.bg)
+        lg.circle("fill", cx + 40, cy + 44, 20)
+        Icons.drawJobIcon(card.icon, cx + 40, cy + 44, 20, card.col)
 
-        Renderer.drawSlantedBox(mx, my, cardW, cardH, 4, c.BG_SURFACE, c.BORDER_CARD, 1)
-
-        lg.setFont(love.graphics.newFont(11))
+        Fonts.set(12)
         lg.setColor(c.TEXT_DIM)
-        lg.print(md.name, mx + 12, my + 10)
+        lg.print(card.label, cx + 24, cy + 78)
 
-        lg.setFont(love.graphics.newFont(16))
-        lg.setColor(md.col)
-        lg.print(md.val, mx + 12, my + 32)
-
-        lg.setFont(love.graphics.newFont(9))
-        lg.setColor(c.TEXT_MUTED)
-        lg.printf(md.desc, mx + 12, my + 62, cardW - 24, "left")
+        Fonts.set(24)
+        lg.setColor(c.TEXT_MAIN)
+        lg.print(card.val, cx + 76, cy + 30)
     end
 
-    -- Caixa de Síntese Pedagógica DevOps
-    local boxY = 445
-    Renderer.drawSlantedBox(120, boxY, 1040, 165, 6, c.BG_CARD, c.BORDER_TECH, 1)
-
-    lg.setFont(love.graphics.newFont(14))
-    lg.setColor(c.CYAN)
-    lg.print("[INFO] APRENDIZADO PEDAGOGICO DEVOPS // CONCLUSOES DA SPRINT", 140, boxY + 16)
-
-    lg.setFont(love.graphics.newFont(12))
-    lg.setColor(c.TEXT_MAIN)
-    local pedText = "1. Automação Salva Vidas: Tentar fazer deploys manuais com testes quebrados sempre termina em desastre.\n" ..
-                    "2. Limites de WIP Previnem Gargalos: Trabalhar em poucas coisas por vez diminui o tempo de espera e erros de merge.\n" ..
-                    "3. Rollback não é Fracasso: Reverter rapidamente uma versão instável é o sinal mais claro de maturidade operacional em SRE.\n" ..
-                    "4. Monitoramento Contínuo: Observar métricas em tempo real (Saúde do Pod e Frustração) permite agir antes do usuário abrir chamado."
-    lg.printf(pedText, 140, boxY + 45, 1000, "left")
-
     -- Botões de Ação
+    Fonts.set(15)
     for _, btn in ipairs(ReportScreen.buttons) do
         btn:draw()
+    end
+
+    -- Modal de Visualização da Pipeline Completa (todas as 4 fases)
+    if ReportScreen.showFullPipeline then
+        lg.setColor(c.MODAL_BACKDROP)
+        lg.rectangle("fill", 0, 0, Constants.BASE_WIDTH, Constants.BASE_HEIGHT)
+
+        local mx, my, mw, mh = 50, 36, 1180, 648
+        Renderer.drawCard(mx, my, mw, mh, 16, c.BG_SURFACE, c.PRIMARY, 2, true)
+
+        Fonts.set(20)
+        lg.setColor(c.TEXT_MAIN)
+        lg.print("Pipeline Completa (Todas as Fases)", mx + 28, my + 20)
+
+        Fonts.set(12)
+        lg.setColor(c.TEXT_DIM)
+        lg.print("Visao geral de todos os estagios e jobs executados na missao", mx + 28, my + 48)
+
+        local phases = ReportScreen.fullPipelineData or {}
+        local rowStartY = my + 82
+        local rowH = 114
+        local rowGap = 12
+
+        for pIdx, ph in ipairs(phases) do
+            local ry = rowStartY + (pIdx - 1) * (rowH + rowGap)
+            Renderer.drawCard(mx + 24, ry, mw - 48, rowH, 12, c.BG_APP, c.BORDER, 1, false)
+
+            -- Coluna esquerda: Info da Fase
+            Renderer.drawBadge(mx + 40, ry + 16, "FASE " .. tostring(ph.id), c.PRIMARY, c.PRIMARY_SOFT, Fonts.get(11))
+            Fonts.set(14)
+            lg.setColor(c.TEXT_MAIN)
+            lg.print(ph.name, mx + 40, ry + 48)
+            Fonts.set(11)
+            lg.setColor(c.TEXT_DIM)
+            lg.print(ph.branch, mx + 40, ry + 72)
+
+            -- Coluna direita: Estágios e Jobs conectados
+            local stages = ph.stages or {}
+            local stageStartX = mx + 300
+            local stageW = 185
+            local stageGap = 32
+            local prevCenters = nil
+
+            for sIdx, st in ipairs(stages) do
+                local sx = stageStartX + (sIdx - 1) * (stageW + stageGap)
+                local jobs = st.jobs or {}
+                local currCenters = {}
+                local jh = (#jobs > 1) and 40 or 54
+                local jGap = 8
+                local totalH = #jobs * jh + math.max(0, #jobs - 1) * jGap
+                local firstY = ry + math.floor((rowH - totalH) / 2)
+
+                for jIdx, jb in ipairs(jobs) do
+                    local jy = firstY + (jIdx - 1) * (jh + jGap)
+                    local borderCol = c.BORDER_STRONG
+                    if jb.status == "passed" then borderCol = c.SUCCESS
+                    elseif jb.status == "failed" then borderCol = c.DANGER end
+
+                    if prevCenters then
+                        for _, pc in ipairs(prevCenters) do
+                            Renderer.drawPipelineConnector(pc.x, pc.y, sx, jy + jh / 2, borderCol, 2)
+                        end
+                    end
+
+                    Renderer.drawCard(sx, jy, stageW, jh, 8, c.BG_SURFACE, borderCol, 1.5, false)
+                    Icons.drawStatus(jb.status, sx + 20, jy + jh / 2, 9, 0)
+                    Fonts.set(12)
+                    lg.setColor(c.TEXT_MAIN)
+                    lg.print(jb.name, sx + 38, jy + math.floor((jh - 14) / 2))
+
+                    table.insert(currCenters, { x = sx + stageW, y = jy + jh / 2 })
+                end
+                prevCenters = currCenters
+            end
+        end
+
+        if ReportScreen.closePipelineBtn then
+            Fonts.set(14)
+            ReportScreen.closePipelineBtn:draw()
+        end
     end
 end
 
