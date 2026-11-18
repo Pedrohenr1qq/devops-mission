@@ -1,17 +1,23 @@
--- Tela de Manual de Sobrevivência SRE (Conteúdo Educacional e Conceitual)
+-- Tela de Guia Visual (Ícones e Legendas Rápidas, sem paredes de texto)
 local Constants = require("src.constants")
 local Renderer = require("src.ui.renderer")
+local Fonts = require("src.ui.fonts")
+local Icons = require("src.ui.icons")
 local Button = require("src.ui.button")
+local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
 
 local ManualScreen = {
-    backBtn = nil
+    backBtn = nil,
+    time = 0
 }
 
 function ManualScreen.enter()
     ManualScreen.backBtn = Button.new({
-        x = 50, y = 645, w = 220, h = 42,
-        label = "<- Voltar ao Menu", primary = true,
+        x = 60, y = 635, w = 220, h = 46,
+        icon = "git",
+        label = "Voltar ao Menu",
+        primary = true,
         onClick = function()
             ScreenManager.set("title")
         end
@@ -19,7 +25,8 @@ function ManualScreen.enter()
 end
 
 function ManualScreen:update(dt)
-    local mx, my = love.mouse.getPosition()
+    ManualScreen.time = ManualScreen.time + dt
+    local mx, my = Viewport.getMousePosition()
     if ManualScreen.backBtn then
         ManualScreen.backBtn:update(mx, my)
     end
@@ -32,7 +39,7 @@ function ManualScreen:mousepressed(x, y, button)
 end
 
 function ManualScreen:keypressed(key)
-    if key == "escape" or key == "backspace" or key == "space" or key == "1" then
+    if key == "escape" or key == "backspace" or key == "space" or key == "return" then
         ScreenManager.set("title")
     end
 end
@@ -41,74 +48,105 @@ function ManualScreen:draw()
     local lg = love.graphics
     local c = Constants.COLORS
 
-    -- Header
-    lg.setFont(love.graphics.newFont(22))
+    Renderer.drawSubtleGrid(Constants.BASE_WIDTH, Constants.BASE_HEIGHT, 48)
+
+    Fonts.set(26)
     lg.setColor(c.TEXT_MAIN)
-    lg.print("MANUAL DE SOBREVIVÊNCIA SRE // GUIA EDUCACIONAL DEVOPS", 50, 30)
+    lg.print("Guia Visual da Pipeline", 60, 40)
 
-    lg.setFont(love.graphics.newFont(12))
-    lg.setColor(c.CYAN)
-    lg.print("Conceitos Essenciais de Engenharia de Software e Operações Contínuas", 50, 62)
+    Fonts.set(14)
+    lg.setColor(c.TEXT_DIM)
+    lg.print("Como ler os jobs, resolver falhas e evitar o colapso do sistema", 60, 76)
 
-    lg.setColor(c.BORDER_TECH)
-    lg.line(50, 85, 1230, 85)
+    -- Card 1: Legenda de Status (Visual)
+    Renderer.drawCard(60, 120, 560, 230, 14, c.BG_SURFACE, c.BORDER, 1, true)
+    Fonts.set(16)
+    lg.setColor(c.TEXT_MAIN)
+    lg.print("1. Estados dos Jobs", 86, 142)
 
-    -- 4 Blocos Conceituais em Grid 2x2
-    local sections = {
-        {
-            title = "01. A Esteira de CI/CD (Pipeline Factory)",
-            color = c.CYAN,
-            text = "A Integracao e Entrega Continuas garantem que cada alteracao passe por portoes de qualidade automatizados:\n\n- Lint: Analise estatica que padroniza o codigo e detecta erros sintaticos antes do build.\n- Testes Unitarios: Garantem que funcoes criticas nao quebrem com novos commits.\n- Docker Build & Staging: Isola dependencias e valida em ambiente identico a producao.\n- Deploy Automatizado: Reduz a intervencao manual, fonte de mais de 70% dos incidentes."
-        },
-        {
-            title = "02. Limites de WIP no Kanban de Crises",
-            color = c.EMERALD,
-            text = "Trabalho em Progresso (WIP - Work In Progress) em excesso gera gargalos, atrasos e cansaco na equipe:\n\n- Puxar muitas tarefas simultaneas aumenta drasticamente o Lead Time das entregas.\n- O jogo impoe o WIP Limit de 3 cards em execucao: conclua ou resolva incidentes antes de assumir novos desafios.\n- A Lei de Little prova matematicamente que limitar o WIP estabiliza a velocidade de entrega."
-        },
-        {
-            title = "03. O Dilema do Deploy de Sexta-feira",
-            color = c.AMBER,
-            text = "As 18h de sexta-feira, os desenvolvedores pressionam para publicar funcionalidades urgentes:\n\n- Deploy Imediato sem Testes: Rapido, mas com altissimo risco de queda do banco ou erro 500.\n- Deploy Gradual (Canary): Publica para 10% dos usuarios e monitora a taxa de erros.\n- Auto-Rollback: A automacao inteligente reverte a versao antes dos clientes se revoltarem caso a saude do servidor caia abaixo do aceitavel."
-        },
-        {
-            title = "04. Metricas e Observabilidade SRE",
-            color = c.PURPLE,
-            text = "Operacoes modernas sao orientadas a dados e indicadores objetivos de qualidade:\n\n- Lead Time: Tempo decorrido desde o card no backlog ate a entrega em producao.\n- Taxa de Defeitos: Percentual de deploys que exigiram hotfix ou causaram incidentes.\n- Throughput: Volume de valor e tarefas entregues por unidade de tempo.\n- Uptime Saudavel: Disponibilidade dos microsservicos sem degradacao de latencia."
-        }
+    local statuses = {
+        { st = "running", title = "Executando", desc = "Job rodando na esteira com barra de progresso", col = c.PRIMARY },
+        { st = "passed",  title = "Passou (OK)", desc = "Etapa concluida com sucesso (+30 pts)", col = c.SUCCESS },
+        { st = "failed",  title = "Falhou (X)", desc = "Abre pop-up com opcoes para corrigir o erro", col = c.DANGER },
+        { st = "pending", title = "Aguardando", desc = "Na fila para rodar apos o estagio anterior", col = c.TEXT_DIM },
     }
-
-    local cardW = 570
-    local cardH = 240
-    local positions = {
-        { x = 50, y = 105 },
-        { x = 660, y = 105 },
-        { x = 50, y = 375 },
-        { x = 660, y = 375 }
-    }
-
-    for i, sec in ipairs(sections) do
-        local pos = positions[i]
-        Renderer.drawSlantedBox(pos.x, pos.y, cardW, cardH, 6, c.BG_SURFACE, sec.color, 1)
-
-        -- Título da seção
-        lg.setFont(love.graphics.newFont(14))
-        lg.setColor(sec.color)
-        lg.print(sec.title, pos.x + 18, pos.y + 14)
-
-        -- Conteúdo explicativo
-        lg.setFont(love.graphics.newFont(12))
-        lg.setColor(c.TEXT_MAIN)
-        lg.printf(sec.text, pos.x + 18, pos.y + 45, cardW - 36, "left")
+    for i, item in ipairs(statuses) do
+        local iy = 185 + (i - 1) * 38
+        Icons.drawStatus(item.st, 102, iy + 8, 12, ManualScreen.time)
+        Fonts.set(13)
+        lg.setColor(item.col)
+        lg.print(item.title, 128, iy)
+        lg.setColor(c.TEXT_DIM)
+        lg.print(item.desc, 235, iy)
     end
 
-    -- Botão Voltar
+    -- Card 2: Tipos de Decisão no Pop-up
+    Renderer.drawCard(660, 120, 560, 230, 14, c.BG_SURFACE, c.BORDER, 1, true)
+    Fonts.set(16)
+    lg.setColor(c.TEXT_MAIN)
+    lg.print("2. Decisoes nos Pop-ups", 686, 142)
+
+    local choices = {
+        { icon = "shield", title = "Correcao Real", desc = "Soma pontos, restaura saude e libera a pipe", col = c.SUCCESS, bg = c.SUCCESS_SOFT },
+        { icon = "wrench", title = "Paliativo / Atalho", desc = "Avanca com poucos pontos e perde estabilidade", col = c.WARNING, bg = c.WARNING_SOFT },
+        { icon = "alert",  title = "Acao Destrutiva", desc = "Agrava o problema, perde pontos e derruba saude", col = c.DANGER, bg = c.DANGER_SOFT },
+    }
+    for i, ch in ipairs(choices) do
+        local cy = 186 + (i - 1) * 50
+        lg.setColor(ch.bg)
+        lg.circle("fill", 704, cy + 12, 16)
+        Icons.drawJobIcon(ch.icon, 704, cy + 12, 16, ch.col)
+        Fonts.set(13)
+        lg.setColor(ch.col)
+        lg.print(ch.title, 734, cy)
+        Fonts.set(12)
+        lg.setColor(c.TEXT_DIM)
+        lg.print(ch.desc, 734, cy + 18)
+    end
+
+    -- Card 3: As 4 Fases
+    Renderer.drawCard(60, 380, 560, 215, 14, c.BG_SURFACE, c.BORDER, 1, true)
+    Fonts.set(16)
+    lg.setColor(c.TEXT_MAIN)
+    lg.print("3. As 4 Fases da Esteira", 86, 402)
+
+    local phases = {
+        { icon = "lint",   name = "Fase 1: CI Basico", sub = "Lint e Testes Unitarios" },
+        { icon = "docker", name = "Fase 2: Container", sub = "Docker Build e Secret Scan" },
+        { icon = "db",     name = "Fase 3: Staging", sub = "Migrations e Testes E2E" },
+        { icon = "rocket", name = "Fase 4: Producao", sub = "Canary Deploy e Auto-Scaling" },
+    }
+    for i, ph in ipairs(phases) do
+        local px = 86 + ((i - 1) % 2) * 260
+        local py = 445 + math.floor((i - 1) / 2) * 68
+        lg.setColor(c.PRIMARY_SOFT)
+        lg.rectangle("fill", px, py, 38, 38, 8, 8)
+        Icons.drawJobIcon(ph.icon, px + 19, py + 19, 20, c.PRIMARY)
+        Fonts.set(13)
+        lg.setColor(c.TEXT_MAIN)
+        lg.print(ph.name, px + 48, py + 2)
+        Fonts.set(11)
+        lg.setColor(c.TEXT_DIM)
+        lg.print(ph.sub, px + 48, py + 20)
+    end
+
+    -- Card 4: Colapso do Sistema
+    Renderer.drawCard(660, 380, 560, 215, 14, c.BG_SURFACE, c.BORDER, 1, true)
+    Fonts.set(16)
+    lg.setColor(c.TEXT_MAIN)
+    lg.print("4. Cuidado com o Colapso", 686, 402)
+
+    Icons.drawSystemIllustration("collapse", 740, 500, 74, ManualScreen.time)
+    Fonts.set(13)
+    lg.setColor(c.TEXT_MAIN)
+    lg.printf("Se a Estabilidade chegar a 0% ou sua pontuacao cair abaixo de -150 pts, a infraestrutura entra em colapso!", 805, 462, 390, "left")
+    Fonts.set(12)
+    lg.setColor(c.TEXT_DIM)
+    lg.print("Dica: Use teclas [A], [B], [C], [D] para responder rapido nos pop-ups.", 805, 535)
+
     if ManualScreen.backBtn then
         ManualScreen.backBtn:draw()
     end
-
-    lg.setFont(love.graphics.newFont(12))
-    lg.setColor(c.TEXT_DIM)
-    lg.print("Pressione [ESC] ou [ESPAÇO] para retornar ao menu principal", 300, 658)
 end
 
 return ManualScreen
