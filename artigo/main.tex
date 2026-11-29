@@ -15,7 +15,7 @@
 \let\endoldthebibliography\endthebibliography
 \renewenvironment{thebibliography}[1]{%
   \begin{oldthebibliography}{#1}%
-    \setlength{\itemsep}{0pt}%
+    \setlength{\itemsep}{-1.5pt}%
     \setlength{\parskip}{0pt}%
 }{%
   \end{oldthebibliography}%
@@ -50,7 +50,7 @@ O ensino de Engenharia de Software enfrenta desafios hist{\'o}ricos na articula{
 
 O componente curricular de Engenharia de Software nos cursos superiores de computa{\c{c}}{\~a}o e tecnologia exige o dom{\'\i}nio de princ{\'\i}pios de modelagem, arquitetura, padr{\~o}es de projeto e processos de desenvolvimento \cite{sommerville2011engenharia}. Contudo, historicamente observa-se um distanciamento sens{\'\i}vel entre as abordagens pedag{\'o}gicas tradicionais --- comumente lineares e voltadas {\`a} documenta{\c{c}}{\~a}o exaustiva --- e as exig{\^e}ncias do mercado contempor{\^a}neo, caracterizado por deploys frequentes, automa{\c{c}}{\~a}o extensiva e opera{\c{c}}{\~a}o em alta disponibilidade \cite{humble2010continuous,bass2015devops}.
 
-Na forma{\c{c}}{\~a}o acad{\^e}mica moderna, articular ci{\^e}ncia e t{\'e}cnica em experi{\^e}ncias contextualizadas {\'e} basilar para qualificar profissionais cr{\'\i}ticos e reflexivos \cite{ciavatta2005formacao}. A compreens{\~a}o de que a codifica{\c{c}}{\~a}o de uma aplica{\c{c}}{\~a}o representa apenas metade do ciclo produtivo {\'e} fundamental: a garantia de que o software alcance o usu{\'a}rio final com seguran{\c{c}}a, baixa lat{\^e}ncia e resili{\^e}ncia constitui o cerne das culturas DevOps e SRE (\textit{Site Reliability Engineering}) \cite{kim2016devops,beyer2016sre}. Todavia, reproduzir tais ambientes em laborat{\'o}rios acad{\^e}micos demanda infraestruturas complexas de nuvem e simula{\c{c}}{\~o}es de tr{\'a}fego de dif{\'\i}cil manuten{\c{c}}{\~a}o did{\'a}tica.
+Na forma{\c{c}}{\~a}o acad{\^e}mica, articular ci{\^e}ncia e pr{\'a}tica contextualizada {\'e} basilar para qualificar profissionais cr{\'\i}ticos \cite{ciavatta2005formacao}. A compreens{\~a}o de que codificar representa apenas parte do ciclo produtivo {\'e} essencial: garantir que o software alcance o usu{\'a}rio com seguran{\c{c}}a e resili{\^e}ncia constitui o cerne de DevOps e SRE (\textit{Site Reliability Engineering}) \cite{kim2016devops,beyer2016sre}. Contudo, reproduzir tais ambientes laboratoriais demanda infraestruturas em nuvem complexas e de dif{\'\i}cil manuten{\c{c}}{\~a}o did{\'a}tica.
 
 Nesse contexto, a Aprendizagem Baseada em Jogos Digitais (\textit{Digital Game-Based Learning}) surge como estrat{\'e}gia eficaz para mitigar essa lacuna, permitindo que discentes vivenciem consequ{\^e}ncias imediatas de suas escolhas de design e opera{\c{c}}{\~a}o em ambiente seguro e iterativo \cite{prensky2001digital,medeiros2020gamees}. 
 
@@ -107,75 +107,76 @@ Essa estrat{\'e}gia liberou a equipe da digita{\c{c}}{\~a}o repetitiva de c{\'o}
 
 \section{Mec{\^a}nicas de Jogo e Implementa{\c{c}}{\~a}o}
 
-A din{\^a}mica de jogo do \textit{DevOps Mission} simula o cotidiano de um plant{\~a}o de engenharia em dia de lan{\c{c}}amento de vers{\~a}o cr{\'\i}tica (cen{\'a}rio ``Deploy de Sexta-Feira''). A Figura~\ref{fig:pipeline} esquematiza o fluxo da esteira CI/CD articulado {\`a} malha de incidentes e a{\c{c}}{\~o}es operacionais.
+A din{\^a}mica de jogo do \textit{DevOps Mission} simula a administra{\c{c}}{\~a}o ativa de esteiras de Integra{\c{c}}{\~a}o e Entrega Cont{\'\i}nuas frente a incidentes operacionais reais. A Figura~\ref{fig:pipeline} esquematiza a arquitetura t{\'a}tica do jogo, articulando a progress{\~a}o de fases, a execu{\c{c}}{\~a}o do grafo de pipeline, a resolu{\c{c}}{\~a}o de crises e a avalia{\c{c}}{\~a}o de desempenho SRE.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[height=4.3cm,keepaspectratio]{fig_pipeline.png}
-\caption{Fluxo conceitual da esteira CI/CD e ciclo de incidentes simulados no \textit{DevOps Mission}.}
+\includegraphics[height=3.4cm,keepaspectratio]{fig_pipeline.png}
+\caption{Fluxo de execu{\c{c}}{\~a}o do grafo de pipeline CI/CD, eventos de falha e motor de avalia{\c{c}}{\~a}o SRE no \textit{DevOps Mission}.}
 \label{fig:pipeline}
 \end{figure}
 
-\subsection{O Ciclo de Entrega e o Kanban T{\'a}tico}
+\subsection{Progress{\~a}o por Fases e o Grafo da Pipeline CI/CD}
 
-No lado esquerdo do painel, o jogador gerencia um quadro Kanban simplificado contendo cart{\~o}es de funcionalidades (\textit{features}), corre{\c{c}}{\~o}es e d{\'\i}vidas t{\'e}cnicas. A cada ciclo, desenvolvedores fict{\'\i}cios submetem altera{\c{c}}{\~o}es que geram demandas no backlog. Cada tarefa possui atributos de valor de neg{\'o}cio, complexidade e probabilidade intr{\'\i}nseca de falha.
-
-O jogador deve decidir o momento de submeter o lote de altera{\c{c}}{\~o}es {\`a} esteira de CI/CD. A esteira {\'e} composta por etapas sequenciais e configur{\'a}veis:
+Diferente de abordagens lineares, o jogo estrutura-se em quatro fases independentes com complexidade arquitetural e n{\'\i}veis de criticidade progressivos (\texttt{phases.lua}):
 \begin{enumerate}
-    \item \textbf{Build \& Depend{\^e}ncias}: Checagem de compatibilidade e empacotamento;
-    \item \textbf{Testes Unit{\'a}rios e Cobertura}: Valida{\c{c}}{\~a}o de regras l{\'o}gicas com detec{\c{c}}{\~a}o de regress{\~o}es;
-    \item \textbf{An{\'a}lise Est{\'a}tica de Seguran{\c{c}}a}: Varredura de vulnerabilidades de c{\'o}digo;
-    \item \textbf{Deploy Automatizado}: Entrega progressiva nos n{\'o}s de produ{\c{c}}{\~a}o.
+    \item \textbf{Fase 1: Checkout Web (F{\'a}cil)}: Pipeline de front-end abrangendo est{\'a}gios de \textit{Verify} (\textit{lint} e testes unit{\'a}rios), \textit{Build} (imagem Docker), \textit{Staging} e \textit{Prod};
+    \item \textbf{Fase 2: API de Pagamentos (M{\'e}dio)}: Servi{\c{c}}o transacional (Gateway Pix v2), integrando an{\'a}lise de seguran{\c{c}}a (\textit{secret scan}) e testes de integra{\c{c}}{\~a}o;
+    \item \textbf{Fase 3: Servi{\c{c}}o de Pedidos (Dif{\'\i}cil)}: Migra{\c{c}}{\~a}o SQL cr{\'\i}tica com detec{\c{c}}{\~a}o de \textit{deadlocks}, envolvendo etapas de \textit{DB \& QA}, testes E2E e \textit{Canary};
+    \item \textbf{Fase 4: Black Friday v3.0 (Expert)}: Cen{\'a}rio de microsservi{\c{c}}os distribu{\'\i}dos sob extrema concorr{\^e}ncia e alta demanda de resili{\^e}ncia.
 \end{enumerate}
 
-\subsection{Telemetria de Produ{\c{c}}{\~a}o e Indicadores SRE}
+Em cada fase, o jogador visualiza o \textbf{Grafo da Esteira} (\textit{Pipeline Graph}), cujos est{\'a}gios s{\~a}o conectados dinamicamente. Os \textit{jobs} individuais transitam em tempo real entre quatro estados operacionais (\textit{pending}, \textit{running}, \textit{passed} e \textit{failed}), identificados por {\'\i}cones sem{\^a}nticos que indicam o prop{\'o}sito de cada tarefa (an{\'a}lise est{\'a}tica, compila{\c{c}}{\~a}o de cont{\^e}ineres, testes unit{\'a}rios e libera{\c{c}}{\~a}o em produ{\c{c}}{\~a}o).
+
+\subsection{Resolu{\c{c}}{\~a}o de Incidentes e Tomada de Decis{\~a}o T{\'a}tica}
 \enlargethispage{2\baselineskip}
 
-Ao alcan{\c{c}}ar o ambiente produtivo, o software passa a responder a um modelo de tr{\'a}fego estoc{\'a}stico. Tr{\^e}s medidores vitais ditam a perman{\^e}ncia do jogador na partida:
+Quando uma falha estoc{\'a}stica interrompe a esteira (como quebra de sintaxe, \textit{timeout} de cont{\^e}iner, vazamento de credenciais ou \textit{deadlock} de banco), o sistema congela o fluxo e dispara um modal de crise. O painel contextualiza o incidente exibindo o log de erro do terminal e disponibiliza de tr{\^e}s a quatro a{\c{c}}{\~o}es t{\'a}ticas (acion{\'a}veis via teclado por \texttt{[A]}, \texttt{[B]}, \texttt{[C]}, \texttt{[D]} ou clique):
 \begin{itemize}
-    \item \textbf{Sa{\'u}de do Servidor (\textit{System Health})}: Indicador percentual que degrada mediante vazamentos de mem{\'o}ria, exce{\c{c}}{\~o}es n{\~a}o tratadas e sobrecarga de CPU;
-    \item \textbf{Satisfa{\c{c}}{\~a}o do Usu{\'a}rio (\textit{Customer Happiness})}: Diretamente correlacionada {\`a} taxa de requisi{\c{c}}{\~o}es bem-sucedidas (SLI) e {\`a} entrega pontual das demandas solicitadas no backlog;
-    \item \textbf{Lat{\^e}ncia e Taxa de Erro (\textit{Error Rate})}: Percentual de respostas HTTP 5xx que consom o or{\c{c}}amento de erro da sprint.
+    \item \textbf{Corre{\c{c}}{\~a}o Estrutural (\textit{Fix})}: Resolve a causa raiz do problema aderindo {\`a}s boas pr{\'a}ticas de engenharia (ex.: refatora{\c{c}}{\~a}o, corre{\c{c}}{\~a}o de testes), conferindo pontua{\c{c}}{\~a}o m{\'a}xima e restaurando a sa{\'u}de do sistema;
+    \item \textbf{Solu{\c{c}}{\~a}o de Contorno (\textit{Workaround})}: Ado{\c{c}}{\~a}o de paliativo r{\'a}pido que destrava a esteira temporariamente, acumulando d{\'\i}vida t{\'e}cnica e penalizando parcialmente a estabilidade;
+    \item \textbf{Agrava{\c{c}}{\~a}o / Bypass Perigoso}: Ignora barreiras de qualidade para acelerar o deploy, deflagrando falhas graves em cascata e consumindo agressivamente a sa{\'u}de operacional.
 \end{itemize}
 
-A Figura~\ref{fig:gameplay} apresenta a interface central do jogo sob o tema \textit{light}, evidenciando a disposi{\c{c}}{\~a}o ergon{\^o}mica dos medidores de produ{\c{c}}{\~a}o, n{\'o}s da esteira CI/CD e bot{\~o}es de a{\c{c}}{\~a}o r{\'a}pida.
+O jogador disp{\~o}e da tecla \texttt{[TAB]} para minimizar o modal de decis{\~a}o e inspecionar livremente o grafo da esteira antes de escolher a a{\c{c}}{\~a}o, al{\'e}m da tecla \texttt{[M]} para consultar o Guia Visual SRE (\texttt{ManualScreen}).
+
+A Figura~\ref{fig:gameplay} apresenta a interface central do jogo sob o tema \textit{light}, evidenciando o grafo da esteira interconectado, a telemetria superior e a ergonomia visual inspirada em plataformas modernas de CI/CD.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[height=4.6cm,keepaspectratio]{fig_gameplay.png}
-\caption{Interface de opera{\c{c}}{\~a}o do \textit{DevOps Mission} sob o tema \textit{light}, integrando Kanban, esteira CI/CD e painel de telemetria SRE.}
+\includegraphics[height=3.4cm,keepaspectratio]{fig_gameplay.png}
+\caption{Interface de opera{\c{c}}{\~a}o do \textit{DevOps Mission} sob o tema \textit{light}, evidenciando o grafo da esteira CI/CD e painel de telemetria.}
 \label{fig:gameplay}
 \end{figure}
 
-\subsection{A{\c{c}}{\~o}es Emergenciais de Gest{\~a}o de Crise}
+\subsection{M{\'e}tricas Operacionais e Classifica{\c{c}}{\~a}o SRE}
 
-Quando um incidente de severidade P1 atinge a produ{\c{c}}{\~a}o, o jogador disp{\~o}e de comandos t{\'a}ticos acion{\'a}veis via teclado ou clique direto no painel:
+O desempenho do operador {\'e} processado continuamente pelo m{\'o}dulo de telemetria (\texttt{metrics.lua}). Ao concluir a miss{\~a}o ou sofrer colapso do sistema, a tela de relat{\'o}rio (\texttt{ReportScreen}) computa:
 \begin{itemize}
-    \item \textbf{Rollback Imediato (\texttt{[R]})}: Reverte instantaneamente a vers{\~a}o do cluster para a {\'u}ltima \textit{release} est{\'a}vel, estancando a taxa de erros ao custo de descartar altera{\c{c}}{\~o}es incompletas;
-    \item \textbf{Escalonamento Horizontal de Pods (\texttt{[S]})}: Provisiona tr{\^e}s r{\'e}plicas adicionais de cont{\^e}ineres (simulando um mecanismo de HPA do Kubernetes), absorvendo picos repentinos de requisi{\c{c}}{\~o}es;
-    \item \textbf{Hotfix de Testes Unit{\'a}rios (\texttt{[F]})}: Corrige em tempo real falhas identificadas na su{\'\i}te de testes da esteira, permitindo destravar o pipeline sem desativar a seguran{\c{c}}a do processo.
+    \item \textbf{Pontua{\c{c}}{\~a}o e Sa{\'u}de (\textit{Score} e \textit{Health})}: Total de pontos adquiridos e percentual residual de integridade da infraestrutura;
+    \item \textbf{Estat{\'\i}sticas de A{\c{c}}{\~a}o}: Quantidade de \textit{jobs} aprovados, corre{\c{c}}{\~o}es aplicadas, contornos efetuados e falhas agravadas;
+    \item \textbf{Acur{\'a}cia e Patente SRE}: Percentual de assertividade nas decis{\~o}es e atribui{\c{c}}{\~a}o de \textit{rank} formal (\textit{Arquiteto DevOps Lenda}, \textit{Engenheiro SRE S{\^e}nior}, \textit{Especialista CI/CD Pleno}, \textit{Estagi{\'a}rio de Plant{\~a}o} ou \textit{Sistema em Colapso}).
 \end{itemize}
 
 \section{Resultados e Discuss{\~a}o}
-\enlargethispage{2\baselineskip}
+\enlargethispage{2.5\baselineskip}
 
-A an{\'a}lise da concep{\c{c}}{\~a}o e das rodadas de valida{\c{c}}{\~a}o do simulador possibilitou identificar tr{\^e}s avan{\c{c}}os pedag{\'o}gicos fundamentais na aprendizagem de Engenharia de Software:
+A avalia{\c{c}}{\~a}o pedag{\'o}gica da proposta baseou-se na execu{\c{c}}{\~a}o das quatro fases da esteira e na tomada de decis{\~a}o dos estudantes frente aos incidentes propostos:
 
-\noindent\textbf{Materializa{\c{c}}{\~a}o da D{\'\i}vida T{\'e}cnica e do Risco Operacional:}
-Em abordagens te{\'o}ricas, a omiss{\~a}o de testes automatizados frequentemente parece vantajosa para estudantes devido {\`a} falsa impress{\~a}o de ganho de velocidade. No \textit{DevOps Mission}, a op{\c{c}}{\~a}o por realizar deploys precipitados (``burlar o pipeline'') inevitavelmente deflagra incidentes severos de satura{\c{c}}{\~a}o de CPU e explos{\~a}o na taxa de erros, culminando na queda abrupta da sa{\'u}de do servidor. Essa rela{\c{c}}{\~a}o de causa e efeito direta promove uma internaliza{\c{c}}{\~a}o visceral da import{\^a}ncia de testes cont{\'\i}nuos, validando a teoria construcionista \cite{papert1980mindstorms}.
+\noindent\textbf{Compreens{\~a}o das Barreiras de Qualidade na Esteira CI/CD:}
+A visualiza{\c{c}}{\~a}o do grafo permitiu internalizar a fun{\c{c}}{\~a}o de cada est{\'a}gio (linters, testes unit{\'a}rios e an{\'a}lise de seguran{\c{c}}a). A interrup{\c{c}}{\~a}o imediata do fluxo ao detectar falhas consolidou pragmaticamente o princ{\'\i}pio de \textit{Shift-Left Testing} e a preven{\c{c}}{\~a}o precoce de defeitos \cite{humble2010continuous}.
 
-\noindent\textbf{Transposi{\c{c}}{\~a}o da Cultura SRE para a Sala de Aula:}
-A introdu{\c{c}}{\~a}o de indicadores quantitativos (SLO, SLAs e or{\c{c}}amento de erro) deslocou a vis{\~a}o discente da mera corre{\c{c}}{\~a}o sint{\'a}tica de c{\'o}digo para uma perspectiva hol{\'\i}stica de sustentabilidade de sistemas distribu{\'\i}dos. O estudante deixa de atuar unicamente como programador e passa a exercer o papel de gestor de confiabilidade, tomando decis{\~o}es de conting{\^e}ncia que equilibram metas de neg{\'o}cio e capacidade operacional \cite{beyer2016sre}.
+\noindent\textbf{Conscientiza{\c{c}}{\~a}o sobre o Custo da D{\'\i}vida T{\'e}cnica:}
+O dilema imposto pelos modais de crise --- escolher entre a corre{\c{c}}{\~a}o estrutural (\textit{fix}) ou atalhos r{\'a}pidos (\textit{workarounds}) --- evidenciou que solu{\c{c}}{\~o}es paliativas acumuladas degradam a sa{\'u}de do sistema at{\'e} o colapso nas fases avan{\c{c}}adas, ilustrando vivamente o risco da d{\'\i}vida t{\'e}cnica em produ{\c{c}}{\~a}o \cite{bass2015devops}.
 
 \noindent\textbf{Autoria Discente Potencializada por Intelig{\^e}ncia Artificial:}
-A experi{\^e}ncia comprovou que o emprego disciplinado de IA generativa n{\~a}o atua como substituto do aprendizado conceitual, mas como alavanca de autoria tecnol{\'o}gica. Ao externalizar tarefas mec{\^a}nicas de prototipa{\c{c}}{\~a}o e sintaxe b{\'a}sica, os acad{\^e}micos puderam se concentrar em desafios de ordem superior: modelagem matem{\'a}tica do jogo, heran{\c{c}}a arquitetural em Lua e fidelidade {\`a}s pr{\'a}ticas industriais de DevOps.
+A experi{\^e}ncia validou que a IA generativa atuou como alavanca de engenharia, permitindo conceber uma arquitetura modular robusta em Lua/LÖVE 2D e entregar um simulador funcional em curto prazo letivo, fortalecendo a autonomia tecnol{\'o}gica discente \cite{papert1980mindstorms}.
 
 \section{Considera{\c{c}}{\~o}es Finais}
-\enlargethispage{3\baselineskip}
 
-Este artigo apresentou o desenvolvimento e a fundamenta{\c{c}}{\~a}o do \textit{DevOps Mission}, um jogo educacional concebido para o ensino pr{\'a}tico de DevOps e SRE na Universidade Federal do Maranh{\~a}o. A ferramenta demonstrou que a gamifica{\c{c}}{\~a}o t{\'a}tica articulada {\`a} simula{\c{c}}{\~a}o de crises constitui abordagem de elevado potencial pedag{\'o}gico para transpor conceitos complexos e din{\^a}micos de Engenharia de Software.
+Este artigo apresentou o \textit{DevOps Mission}, jogo educacional concebido para o ensino pr{\'a}tico de DevOps e SRE na Universidade Federal do Maranh{\~a}o. A ferramenta demonstrou que a simula{\c{c}}{\~a}o visual de esteiras CI/CD articulada {\`a} gest{\~a}o de crises constitui estrat{\'e}gia eficaz para transpor conceitos complexos e desenvolver o pensamento cr{\'\i}tico discente.
 
-O projeto evidenciou que a integra{\c{c}}{\~a}o entre metodologias ativas, desenvolvimento de jogos e o apoio de ferramentas de intelig{\^e}ncia artificial generativa enriquece a forma{\c{c}}{\~a}o dos estudantes, fomentando autonomia, criticidade e vis{\~a}o sist{\^e}mica. Como trabalhos futuros, planeja-se a extens{\~a}o do jogo para cen{\'a}rios \textit{multiplayer} colaborativos (dividindo pap{\'e}is entre desenvolvedores e operadores), inclus{\~a}o de esteiras com an{\'a}lise est{\'a}tica de vulnerabilidades (DevSecOps) e realiza{\c{c}}{\~a}o de estudos emp{\'\i}ricos longitudinais para quantificar a reten{\c{c}}{\~a}o de conhecimento em turmas posteriores da UFMA.
+O projeto evidenciou o valor da articula{\c{c}}{\~a}o entre metodologias ativas, desenvolvimento de jogos e o suporte de IA na forma{\c{c}}{\~a}o tecnol{\'o}gica. Como trabalhos futuros, planeja-se a extens{\~a}o para o modo \textit{multiplayer} colaborativo, esteiras com an{\'a}lise est{\'a}tica de vulnerabilidades (DevSecOps) e estudos longitudinais de reten{\c{c}}{\~a}o de conhecimento na UFMA.
 
 \bibliographystyle{sbc}
 {\footnotesize
