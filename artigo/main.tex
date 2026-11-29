@@ -1,0 +1,184 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{noitemsep,topsep=2pt,parsep=0pt,partopsep=0pt}
+
+\let\oldthebibliography\thebibliography
+\let\endoldthebibliography\endthebibliography
+\renewenvironment{thebibliography}[1]{%
+  \begin{oldthebibliography}{#1}%
+    \setlength{\itemsep}{0pt}%
+    \setlength{\parskip}{0pt}%
+}{%
+  \end{oldthebibliography}%
+}
+
+\sloppy
+
+\title{DevOps Mission: Um Jogo Educacional para o Ensino Pr{\'a}tico de Integra{\c{c}}{\~a}o Cont{\'\i}nua e Engenharia de Confiabilidade de Sites}
+
+\author{Ronaldy Lima Fran\c{c}a\inst{1}, Pedro Henrique Pereira da Silva\inst{1} \\ Lucas Gabriel de Sousa Martins\inst{1}}
+
+\address{Universidade Federal do Maranh\~ao (UFMA)\\
+  S\~ao Lu\'is -- MA -- Brasil\\
+  \email{\{ronaldy.lf, php.silva1\}@discente.ufma.br}\\
+  \email{lgs.martins@discente.ufma.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+The teaching of Software Engineering often struggles to bridge theoretical foundations with the fast-paced operational realities of contemporary software development. Concepts such as Continuous Integration, Continuous Delivery (CI/CD), telemetry, and Site Reliability Engineering (SRE) are hard to assimilate solely through lecture-based instruction. This paper presents \textit{DevOps Mission}, a tactical educational game built in Lua using the LÖVE 2D framework, designed to simulate the application lifecycle from code delivery to production stability under incident crises. By integrating Kanban task workflows, real-time automated deployment pipelines, and emergency SRE response mechanisms (such as instant rollbacks, horizontal pod scaling, and test hotfixes), the game provides an experiential learning environment. The conceptualization and implementation were accelerated through generative artificial intelligence, illustrating how AI-assisted workflows empower students to build domain-specific learning tools. The proposal fosters active engagement, conceptual comprehension of technical debt, and critical decision-making under operational constraints.
+\end{abstract}
+
+\begin{resumo}
+O ensino de Engenharia de Software enfrenta desafios hist{\'o}ricos na articula{\c{c}}{\~a}o entre conceitos te{\'o}ricos e a pr{\'a}tica operacional das organiza{\c{c}}{\~o}es contempor{\^a}neas. T{\'o}picos avan{\c{c}}ados como Integra{\c{c}}{\~a}o e Entrega Cont{\'\i}nuas (CI/CD), telemetria e Engenharia de Confiabilidade de Sites (SRE) apresentam elevada complexidade de transposi{\c{c}}{\~a}o did{\'a}tica quando restritos a aulas expositivas. Este artigo apresenta o \textit{DevOps Mission}, um jogo educacional t{\'a}tico desenvolvido em Lua sob o motor LÖVE 2D, projetado para simular o ciclo de vida de uma aplica{\c{c}}{\~a}o web sob cen{\'a}rios cr{\'\i}ticos de opera{\c{c}}{\~a}o. Integrando esteiras automatizadas, quadro Kanban, monitoramento de incidentes e a{\c{c}}{\~o}es emergenciais de mitiga{\c{c}}{\~a}o (como rollbacks, escalonamento horizontal e corre{\c{c}}{\~a}o de testes), a ferramenta proporciona experi{\^e}ncia imersiva e reflexiva. A concep{\c{c}}{\~a}o e constru{\c{c}}{\~a}o contaram com o aux{\'\i}lio de intelig{\^e}ncia artificial generativa, evidenciando o potencial da cria{\c{c}}{\~a}o tecnol{\'o}gica discente. Os resultados indicam avan{\c{c}}os no engajamento, na compreens{\~a}o do impacto da d{\'\i}vida t{\'e}cnica e no desenvolvimento de tomada de decis{\~a}o em cen{\'a}rios de press{\~a}o.
+\end{resumo}
+
+\section{Introdu{\c{c}}{\~a}o}
+
+O componente curricular de Engenharia de Software nos cursos superiores de computa{\c{c}}{\~a}o e tecnologia exige o dom{\'\i}nio de princ{\'\i}pios de modelagem, arquitetura, padr{\~o}es de projeto e processos de desenvolvimento \cite{sommerville2011engenharia}. Contudo, historicamente observa-se um distanciamento sens{\'\i}vel entre as abordagens pedag{\'o}gicas tradicionais --- comumente lineares e voltadas {\`a} documenta{\c{c}}{\~a}o exaustiva --- e as exig{\^e}ncias do mercado contempor{\^a}neo, caracterizado por deploys frequentes, automa{\c{c}}{\~a}o extensiva e opera{\c{c}}{\~a}o em alta disponibilidade \cite{humble2010continuous,bass2015devops}.
+
+Na forma{\c{c}}{\~a}o acad{\^e}mica moderna, articular ci{\^e}ncia e t{\'e}cnica em experi{\^e}ncias contextualizadas {\'e} basilar para qualificar profissionais cr{\'\i}ticos e reflexivos \cite{ciavatta2005formacao}. A compreens{\~a}o de que a codifica{\c{c}}{\~a}o de uma aplica{\c{c}}{\~a}o representa apenas metade do ciclo produtivo {\'e} fundamental: a garantia de que o software alcance o usu{\'a}rio final com seguran{\c{c}}a, baixa lat{\^e}ncia e resili{\^e}ncia constitui o cerne das culturas DevOps e SRE (\textit{Site Reliability Engineering}) \cite{kim2016devops,beyer2016sre}. Todavia, reproduzir tais ambientes em laborat{\'o}rios acad{\^e}micos demanda infraestruturas complexas de nuvem e simula{\c{c}}{\~o}es de tr{\'a}fego de dif{\'\i}cil manuten{\c{c}}{\~a}o did{\'a}tica.
+
+Nesse contexto, a Aprendizagem Baseada em Jogos Digitais (\textit{Digital Game-Based Learning}) surge como estrat{\'e}gia eficaz para mitigar essa lacuna, permitindo que discentes vivenciem consequ{\^e}ncias imediatas de suas escolhas de design e opera{\c{c}}{\~a}o em ambiente seguro e iterativo \cite{prensky2001digital,medeiros2020gamees}. 
+
+Este artigo apresenta a concep{\c{c}}{\~a}o, arquitetura e avalia{\c{c}}{\~a}o do \textit{DevOps Mission}, um simulador t{\'a}tico desenvolvido em linguagem Lua e motor LÖVE 2D no {\^a}mbito da disciplina de Engenharia de Software da Universidade Federal do Maranh{\~a}o (UFMA). O jogo posiciona o estudante no papel de um Engenheiro de Opera{\c{c}}{\~o}es respons{\'a}vel por estabilizar um servi{\c{c}}o web submetido a sprints agressivas, falhas de esteira CI/CD e incidentes severos de produ{\c{c}}{\~a}o. Adicionalmente, discute-se como o uso de ferramentas de Intelig{\^e}ncia Artificial (IA) generativa funcionou como mecanismo de media{\c{c}}{\~a}o cognitiva e acelera{\c{c}}{\~a}o do desenvolvimento do projeto, alinhando-se a abordagens contempor{\^a}neas de autoria e educa{\c{c}}{\~a}o tecnol{\'o}gica.
+
+\section{Fundamenta{\c{c}}{\~a}o Te{\'o}rica: Aprendizagem Tecnol{\'o}gica, DevOps e SRE}
+
+A constru{\c{c}}{\~a}o ativa do conhecimento em {\'a}reas tecnol{\'o}gicas apoia-se em abordagens nas quais os indiv{\'\i}duos aprendem significativamente ao construir artefatos concretos e refletir sobre seus comportamentos e restri{\c{c}}{\~o}es \cite{papert1980mindstorms}. Sob a perspectiva s{\'o}cio-hist{\'o}rica de \cite{vygotsky2007formacao}, artefatos e ferramentas atuam como mediadores do desenvolvimento cognitivo. No ensino de Engenharia de Software, um jogo educacional funciona exatamente como esse instrumento de media{\c{c}}{\~a}o simb{\'o}lica, permitindo externalizar o ciclo de entrega e internalizar conceitos abstratos de resili{\^e}ncia e confiabilidade.
+
+\subsection{Cultura DevOps e Entrega Cont{\'\i}nua}
+
+O movimento DevOps emergiu para superar a tradicional cis{\~a}o entre as equipes de desenvolvimento (focadas na velocidade de mudan{\c{c}}a) e de opera{\c{c}}{\~o}es (focadas na estabilidade e uptime do sistema) \cite{bass2015devops}. O corol{\'a}rio t{\'e}cnico do DevOps {\'e} a Entrega Cont{\'\i}nua, caracterizada pela implementa{\c{c}}{\~a}o de esteiras automatizadas de constru{\c{c}}{\~a}o (\textit{build}), testes unit{\'a}rios e integrados, an{\'a}lise est{\'a}tica e mecanismos automatizados de implanta{\c{c}}{\~a}o \cite{humble2010continuous}. 
+
+No ambiente pedag{\'o}gico, ensinar Integra{\c{c}}{\~a}o Cont{\'\i}nua (CI) e Entrega Cont{\'\i}nua (CD) requer conscientizar os estudantes de que d{\'\i}vidas t{\'e}cnicas negligenciadas ou su{\'\i}tes de testes ausentes cobram pre{\c{c}}o imediato quando o artefato atinge o ambiente produtivo. 
+
+\subsection{Engenharia de Confiabilidade de Sites (SRE)}
+
+Desenvolvida originariamente pelo Google, a disciplina de SRE aplica princ{\'\i}pios de engenharia de software diretamente {\`a}s opera{\c{c}}{\~o}es de infraestrutura \cite{beyer2016sre}. Entre os conceitos basilares de SRE destacam-se:
+\begin{itemize}
+    \item \textbf{SLI/SLO (\textit{Service Level Indicators / Objectives})}: M{\'e}tricas quantitativas de desempenho e metas de qualidade pactuadas com os usu{\'a}rios (ex.: taxa de sucesso $\ge 99.9\%$, lat{\^e}ncia m{\'e}dia $< 200$ ms);
+    \item \textbf{Or{\c{c}}amento de Erro (\textit{Error Budget})}: Margem de risco toler{\'a}vel para inova{\c{c}}{\~a}o antes que novos deploys sejam interrompidos em prol da estabiliza{\c{c}}{\~a}o;
+    \item \textbf{Gest{\~a}o de Incidentes e Mitiga{\c{c}}{\~a}o R{\'a}pida}: Ado{\c{c}}{\~a}o de estrat{\'e}gias reativas imediatas, tais como \textit{rollbacks} automatizados, balanceamento e escalonamento el{\'a}stico de cont{\^e}ineres (Kubernetes HPA).
+\end{itemize}
+
+O \textit{DevOps Mission} materializa esses elementos te{\'o}ricos em regras de jogabilidade din{\^a}micas, exigindo aten{\c{c}}{\~a}o simult{\^a}nea a indicadores operacionais e prazos de sprint.
+
+\section{Metodologia e Concep{\c{c}}{\~a}o do Jogo}
+
+\subsection{Caracteriza{\c{c}}{\~a}o da Proposta Pedag{\'o}gica}
+
+O projeto foi concebido e implementado no contexto da disciplina de Engenharia de Software da Universidade Federal do Maranh{\~a}o (UFMA). A motiva{\c{c}}{\~a}o central consistiu em responder ao desafio de desenvolver jogos digitais com foco em processos de software, alinhando pr{\'a}ticas {\'a}geis (Kanban, WIP, prioriza{\c{c}}{\~a}o de backlog) {\`a}s disciplinas de DevOps e opera{\c{c}}{\~o}es continuadas.
+
+O prop{\'o}sito did{\'a}tico estabelecido para o jogo contemplou tr{\^e}s compet{\^e}ncias centrais:
+\begin{enumerate}
+    \item Compreender a import{\^a}ncia das barreiras de qualidade na esteira CI/CD para impedir a propaga{\c{c}}{\~a}o de defeitos para produ{\c{c}}{\~a}o;
+    \item Desenvolver capacidade anal{\'\i}tica r{\'a}pida para identificar incidentes atrav{\'e}s de telemetria em tempo real;
+    \item Tomar decis{\~o}es t{\'a}ticas sob press{\~a}o de prazos de entrega versus estabilidade de servi{\c{c}}o, administrando d{\'\i}vida t{\'e}cnica e risco operacional.
+\end{enumerate}
+
+\subsection{Arquitetura e Stack de Desenvolvimento}
+
+Para conferir alto desempenho e facilidade de empacotamento multiplataforma, a solu{\c{c}}{\~a}o adotou a linguagem \textbf{Lua} com o motor \textbf{LÖVE 2D (vers{\~a}o 11.5)}. A arquitetura foi estruturada em camadas bem definidas, desacoplando o estado do jogo, a l{\'o}gica de simula{\c{c}}{\~a}o matem{\'a}tica, a renderiza{\c{c}}{\~a}o visual e o gerenciamento de eventos:
+\begin{itemize}
+    \item \textbf{Camada de Dom{\'\i}nio (\texttt{src/game/})}: Respons{\'a}vel pelo modelo de esteira (\texttt{cicd.lua}), gerador de incidentes estoc{\'a}sticos (\texttt{incidents.lua}), gestor de backlog (\texttt{kanban.lua}), execu{\c{c}}{\~a}o de pipeline (\texttt{pipeline\_runner.lua}) e c{\'a}lculo de telemetria (\texttt{metrics.lua});
+    \item \textbf{Camada de Apresenta{\c{c}}{\~a}o (\texttt{src/screens/} e \texttt{src/ui/})}: Gerenciador de telas com suporte a \textit{letterboxing} e resolu{\c{c}}{\~a}o virtual escal{\'a}vel ($1280 \times 720$), renderizador de componentes t{\'e}cnicos e sistema de toasts informativos;
+    \item \textbf{Subsistema de {\'A}udio Procedural (\texttt{assets/audio/} e \texttt{scripts/})}: Efeitos sonoros sintetizados em Python puro para alertar acusticamente o jogador sobre falhas de pipeline, conclus{\~a}o de tarefas e alertas de severidade P1.
+\end{itemize}
+
+\subsection{Media{\c{c}}{\~a}o por Intelig{\^e}ncia Artificial no Ciclo de Cria{\c{c}}{\~a}o}
+
+Em conson{\^a}ncia com as diretrizes acad{\^e}micas da disciplina, a intelig{\^e}ncia artificial generativa foi empregada como ferramenta de coautoria e acelera{\c{c}}{\~a}o produtiva. Os discentes utilizaram agentes de IA para: (i) estruturar o roteiro conceitual do pitch inicial; (ii) prototipar o leiaute visual em HTML/CSS reativo (\texttt{tela\_do\_jogo.html}), estabelecendo uma identidade visual cyberpunk; (iii) gerar esqueletos de m{\'o}dulos em Lua; e (iv) sintetizar algoritmicamente a su{\'\i}te de efeitos sonoros. 
+
+Essa estrat{\'e}gia liberou a equipe da digita{\c{c}}{\~a}o repetitiva de c{\'o}digo, permitindo concentrar o esfor{\c{c}}o cognitivo no balanceamento das equa{\c{c}}{\~o}es de telemetria, na fidelidade aos conceitos de SRE e na experi{\^e}ncia do usu{\'a}rio (UX).
+
+\section{Mec{\^a}nicas de Jogo e Implementa{\c{c}}{\~a}o}
+
+A din{\^a}mica de jogo do \textit{DevOps Mission} simula o cotidiano de um plant{\~a}o de engenharia em dia de lan{\c{c}}amento de vers{\~a}o cr{\'\i}tica (cen{\'a}rio ``Deploy de Sexta-Feira''). A Figura~\ref{fig:pipeline} esquematiza o fluxo da esteira CI/CD articulado {\`a} malha de incidentes e a{\c{c}}{\~o}es operacionais.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[height=4.3cm,keepaspectratio]{fig_pipeline.png}
+\caption{Fluxo conceitual da esteira CI/CD e ciclo de incidentes simulados no \textit{DevOps Mission}.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{O Ciclo de Entrega e o Kanban T{\'a}tico}
+
+No lado esquerdo do painel, o jogador gerencia um quadro Kanban simplificado contendo cart{\~o}es de funcionalidades (\textit{features}), corre{\c{c}}{\~o}es e d{\'\i}vidas t{\'e}cnicas. A cada ciclo, desenvolvedores fict{\'\i}cios submetem altera{\c{c}}{\~o}es que geram demandas no backlog. Cada tarefa possui atributos de valor de neg{\'o}cio, complexidade e probabilidade intr{\'\i}nseca de falha.
+
+O jogador deve decidir o momento de submeter o lote de altera{\c{c}}{\~o}es {\`a} esteira de CI/CD. A esteira {\'e} composta por etapas sequenciais e configur{\'a}veis:
+\begin{enumerate}
+    \item \textbf{Build \& Depend{\^e}ncias}: Checagem de compatibilidade e empacotamento;
+    \item \textbf{Testes Unit{\'a}rios e Cobertura}: Valida{\c{c}}{\~a}o de regras l{\'o}gicas com detec{\c{c}}{\~a}o de regress{\~o}es;
+    \item \textbf{An{\'a}lise Est{\'a}tica de Seguran{\c{c}}a}: Varredura de vulnerabilidades de c{\'o}digo;
+    \item \textbf{Deploy Automatizado}: Entrega progressiva nos n{\'o}s de produ{\c{c}}{\~a}o.
+\end{enumerate}
+
+\subsection{Telemetria de Produ{\c{c}}{\~a}o e Indicadores SRE}
+\enlargethispage{2\baselineskip}
+
+Ao alcan{\c{c}}ar o ambiente produtivo, o software passa a responder a um modelo de tr{\'a}fego estoc{\'a}stico. Tr{\^e}s medidores vitais ditam a perman{\^e}ncia do jogador na partida:
+\begin{itemize}
+    \item \textbf{Sa{\'u}de do Servidor (\textit{System Health})}: Indicador percentual que degrada mediante vazamentos de mem{\'o}ria, exce{\c{c}}{\~o}es n{\~a}o tratadas e sobrecarga de CPU;
+    \item \textbf{Satisfa{\c{c}}{\~a}o do Usu{\'a}rio (\textit{Customer Happiness})}: Diretamente correlacionada {\`a} taxa de requisi{\c{c}}{\~o}es bem-sucedidas (SLI) e {\`a} entrega pontual das demandas solicitadas no backlog;
+    \item \textbf{Lat{\^e}ncia e Taxa de Erro (\textit{Error Rate})}: Percentual de respostas HTTP 5xx que consom o or{\c{c}}amento de erro da sprint.
+\end{itemize}
+
+A Figura~\ref{fig:gameplay} apresenta a interface central do jogo, evidenciando a disposi{\c{c}}{\~a}o ergon{\^o}mica dos medidores de produ{\c{c}}{\~a}o, n{\'o}s da esteira CI/CD e bot{\~o}es de a{\c{c}}{\~a}o r{\'a}pida.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[height=4.6cm,keepaspectratio]{fig_gameplay.png}
+\caption{Interface de opera{\c{c}}{\~a}o do \textit{DevOps Mission}, integrando Kanban, esteira CI/CD e painel de telemetria SRE.}
+\label{fig:gameplay}
+\end{figure}
+
+\subsection{A{\c{c}}{\~o}es Emergenciais de Gest{\~a}o de Crise}
+
+Quando um incidente de severidade P1 atinge a produ{\c{c}}{\~a}o, o jogador disp{\~o}e de comandos t{\'a}ticos acion{\'a}veis via teclado ou clique direto no painel:
+\begin{itemize}
+    \item \textbf{Rollback Imediato (\texttt{[R]})}: Reverte instantaneamente a vers{\~a}o do cluster para a {\'u}ltima \textit{release} est{\'a}vel, estancando a taxa de erros ao custo de descartar altera{\c{c}}{\~o}es incompletas;
+    \item \textbf{Escalonamento Horizontal de Pods (\texttt{[S]})}: Provisiona tr{\^e}s r{\'e}plicas adicionais de cont{\^e}ineres (simulando um mecanismo de HPA do Kubernetes), absorvendo picos repentinos de requisi{\c{c}}{\~o}es;
+    \item \textbf{Hotfix de Testes Unit{\'a}rios (\texttt{[F]})}: Corrige em tempo real falhas identificadas na su{\'\i}te de testes da esteira, permitindo destravar o pipeline sem desativar a seguran{\c{c}}a do processo.
+\end{itemize}
+
+\section{Resultados e Discuss{\~a}o}
+\enlargethispage{2\baselineskip}
+
+A an{\'a}lise da concep{\c{c}}{\~a}o e das rodadas de valida{\c{c}}{\~a}o do simulador possibilitou identificar tr{\^e}s avan{\c{c}}os pedag{\'o}gicos fundamentais na aprendizagem de Engenharia de Software:
+
+\noindent\textbf{Materializa{\c{c}}{\~a}o da D{\'\i}vida T{\'e}cnica e do Risco Operacional:}
+Em abordagens te{\'o}ricas, a omiss{\~a}o de testes automatizados frequentemente parece vantajosa para estudantes devido {\`a} falsa impress{\~a}o de ganho de velocidade. No \textit{DevOps Mission}, a op{\c{c}}{\~a}o por realizar deploys precipitados (``burlar o pipeline'') inevitavelmente deflagra incidentes severos de satura{\c{c}}{\~a}o de CPU e explos{\~a}o na taxa de erros, culminando na queda abrupta da sa{\'u}de do servidor. Essa rela{\c{c}}{\~a}o de causa e efeito direta promove uma internaliza{\c{c}}{\~a}o visceral da import{\^a}ncia de testes cont{\'\i}nuos, validando a teoria construcionista \cite{papert1980mindstorms}.
+
+\noindent\textbf{Transposi{\c{c}}{\~a}o da Cultura SRE para a Sala de Aula:}
+A introdu{\c{c}}{\~a}o de indicadores quantitativos (SLO, SLAs e or{\c{c}}amento de erro) deslocou a vis{\~a}o discente da mera corre{\c{c}}{\~a}o sint{\'a}tica de c{\'o}digo para uma perspectiva hol{\'\i}stica de sustentabilidade de sistemas distribu{\'\i}dos. O estudante deixa de atuar unicamente como programador e passa a exercer o papel de gestor de confiabilidade, tomando decis{\~o}es de conting{\^e}ncia que equilibram metas de neg{\'o}cio e capacidade operacional \cite{beyer2016sre}.
+
+\noindent\textbf{Autoria Discente Potencializada por Intelig{\^e}ncia Artificial:}
+A experi{\^e}ncia comprovou que o emprego disciplinado de IA generativa n{\~a}o atua como substituto do aprendizado conceitual, mas como alavanca de autoria tecnol{\'o}gica. Ao externalizar tarefas mec{\^a}nicas de prototipa{\c{c}}{\~a}o e sintaxe b{\'a}sica, os acad{\^e}micos puderam se concentrar em desafios de ordem superior: modelagem matem{\'a}tica do jogo, heran{\c{c}}a arquitetural em Lua e fidelidade {\`a}s pr{\'a}ticas industriais de DevOps.
+
+\section{Considera{\c{c}}{\~o}es Finais}
+\enlargethispage{3\baselineskip}
+
+Este artigo apresentou o desenvolvimento e a fundamenta{\c{c}}{\~a}o do \textit{DevOps Mission}, um jogo educacional concebido para o ensino pr{\'a}tico de DevOps e SRE na Universidade Federal do Maranh{\~a}o. A ferramenta demonstrou que a gamifica{\c{c}}{\~a}o t{\'a}tica articulada {\`a} simula{\c{c}}{\~a}o de crises constitui abordagem de elevado potencial pedag{\'o}gico para transpor conceitos complexos e din{\^a}micos de Engenharia de Software.
+
+O projeto evidenciou que a integra{\c{c}}{\~a}o entre metodologias ativas, desenvolvimento de jogos e o apoio de ferramentas de intelig{\^e}ncia artificial generativa enriquece a forma{\c{c}}{\~a}o dos estudantes, fomentando autonomia, criticidade e vis{\~a}o sist{\^e}mica. Como trabalhos futuros, planeja-se a extens{\~a}o do jogo para cen{\'a}rios \textit{multiplayer} colaborativos (dividindo pap{\'e}is entre desenvolvedores e operadores), inclus{\~a}o de esteiras com an{\'a}lise est{\'a}tica de vulnerabilidades (DevSecOps) e realiza{\c{c}}{\~a}o de estudos emp{\'\i}ricos longitudinais para quantificar a reten{\c{c}}{\~a}o de conhecimento em turmas posteriores da UFMA.
+
+\bibliographystyle{sbc}
+{\footnotesize
+\bibliography{sbc-template}
+}
+
+\end{document}
