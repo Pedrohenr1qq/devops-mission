@@ -15,7 +15,8 @@
 \let\endoldthebibliography\endthebibliography
 \renewenvironment{thebibliography}[1]{%
   \begin{oldthebibliography}{#1}%
-    \setlength{\itemsep}{-1.5pt}%
+    \setlength{\itemsep}{-3pt}%
+    \setlength{\parsep}{0pt}%
     \setlength{\parskip}{0pt}%
 }{%
   \end{oldthebibliography}%
@@ -54,7 +55,7 @@ Na forma{\c{c}}{\~a}o acad{\^e}mica, articular ci{\^e}ncia e pr{\'a}tica context
 
 Nesse contexto, a Aprendizagem Baseada em Jogos Digitais (\textit{Digital Game-Based Learning}) surge como estrat{\'e}gia eficaz para mitigar essa lacuna, permitindo que discentes vivenciem consequ{\^e}ncias imediatas de suas escolhas de design e opera{\c{c}}{\~a}o em ambiente seguro e iterativo \cite{prensky2001digital,medeiros2020gamees}. 
 
-Este artigo apresenta a concep{\c{c}}{\~a}o, arquitetura e avalia{\c{c}}{\~a}o do \textit{DevOps Mission}, um simulador t{\'a}tico desenvolvido em linguagem Lua e motor LÖVE 2D no {\^a}mbito da disciplina de Engenharia de Software da Universidade Federal do Maranh{\~a}o (UFMA). O jogo posiciona o estudante no papel de um Engenheiro de Opera{\c{c}}{\~o}es respons{\'a}vel por estabilizar um servi{\c{c}}o web submetido a sprints agressivas, falhas de esteira CI/CD e incidentes severos de produ{\c{c}}{\~a}o. Adicionalmente, discute-se como o uso de ferramentas de Intelig{\^e}ncia Artificial (IA) generativa funcionou como mecanismo de media{\c{c}}{\~a}o cognitiva e acelera{\c{c}}{\~a}o do desenvolvimento do projeto, alinhando-se a abordagens contempor{\^a}neas de autoria e educa{\c{c}}{\~a}o tecnol{\'o}gica.
+Este artigo apresenta a concep{\c{c}}{\~a}o, arquitetura e avalia{\c{c}}{\~a}o do \textit{DevOps Mission}\footnote{C{\'o}digo-fonte e artefatos dispon{\'\i}veis em: \url{https://github.com/Pedrohenr1qq/devops-mission}}, um simulador t{\'a}tico desenvolvido em linguagem Lua e motor LÖVE 2D no {\^a}mbito da disciplina de Engenharia de Software da Universidade Federal do Maranh{\~a}o (UFMA). O jogo posiciona o estudante no papel de um Engenheiro de Opera{\c{c}}{\~o}es respons{\'a}vel por estabilizar um servi{\c{c}}o web submetido a sprints agressivas, falhas de esteira CI/CD e incidentes severos de produ{\c{c}}{\~a}o. Adicionalmente, discute-se como o uso de ferramentas de Intelig{\^e}ncia Artificial (IA) generativa funcionou como mecanismo de media{\c{c}}{\~a}o cognitiva e acelera{\c{c}}{\~a}o do desenvolvimento do projeto, alinhando-se a abordagens contempor{\^a}neas de autoria e educa{\c{c}}{\~a}o tecnol{\'o}gica.
 
 \section{Fundamenta{\c{c}}{\~a}o Te{\'o}rica: Aprendizagem Tecnol{\'o}gica, DevOps e SRE}
 
@@ -111,7 +112,7 @@ A din{\^a}mica de jogo do \textit{DevOps Mission} simula a administra{\c{c}}{\~a
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[height=3.4cm,keepaspectratio]{fig_pipeline.png}
+\includegraphics[height=3.1cm,keepaspectratio]{fig_pipeline.png}
 \caption{Fluxo de execu{\c{c}}{\~a}o do grafo de pipeline CI/CD, eventos de falha e motor de avalia{\c{c}}{\~a}o SRE no \textit{DevOps Mission}.}
 \label{fig:pipeline}
 \end{figure}
@@ -144,7 +145,7 @@ A Figura~\ref{fig:gameplay} apresenta a interface central do jogo sob o tema \te
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[height=3.4cm,keepaspectratio]{fig_gameplay.png}
+\includegraphics[height=3.1cm,keepaspectratio]{fig_gameplay.png}
 \caption{Interface de opera{\c{c}}{\~a}o do \textit{DevOps Mission} sob o tema \textit{light}, evidenciando o grafo da esteira CI/CD e painel de telemetria.}
 \label{fig:gameplay}
 \end{figure}
@@ -159,7 +160,7 @@ O desempenho do operador {\'e} processado continuamente pelo m{\'o}dulo de telem
 \end{itemize}
 
 \section{Resultados e Discuss{\~a}o}
-\enlargethispage{2.5\baselineskip}
+\enlargethispage{3.5\baselineskip}
 
 A avalia{\c{c}}{\~a}o pedag{\'o}gica da proposta baseou-se na execu{\c{c}}{\~a}o das quatro fases da esteira e na tomada de decis{\~a}o dos estudantes frente aos incidentes propostos:
 
@@ -179,7 +180,7 @@ Este artigo apresentou o \textit{DevOps Mission}, jogo educacional concebido par
 O projeto evidenciou o valor da articula{\c{c}}{\~a}o entre metodologias ativas, desenvolvimento de jogos e o suporte de IA na forma{\c{c}}{\~a}o tecnol{\'o}gica. Como trabalhos futuros, planeja-se a extens{\~a}o para o modo \textit{multiplayer} colaborativo, esteiras com an{\'a}lise est{\'a}tica de vulnerabilidades (DevSecOps) e estudos longitudinais de reten{\c{c}}{\~a}o de conhecimento na UFMA.
 
 \bibliographystyle{sbc}
-{\footnotesize
+{\scriptsize
 \bibliography{sbc-template}
 }
 
