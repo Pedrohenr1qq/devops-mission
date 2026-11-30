@@ -47,6 +47,13 @@ mockLove.filesystem = {
             return c
         end
         return nil, "File not found"
+    end,
+    remove = function(name)
+        vfs[name] = nil
+        return true
+    end,
+    _clearVfs = function()
+        vfs = {}
     end
 }
 

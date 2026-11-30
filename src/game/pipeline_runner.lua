@@ -1,6 +1,7 @@
 -- Motor de Execução da Pipeline CI/CD (Estilo GitLab / GitHub Actions)
 local Phases = require("src.game.phases")
 local State = require("src.game.state")
+local Save = require("src.game.save")
 local Audio = require("src.audio")
 local Toast = require("src.ui.toast")
 local Constants = require("src.constants")
@@ -21,6 +22,7 @@ local PipelineRunner = {
     phaseComplete = false,
     phaseCompleteTimer = 0,
     time = 0,
+    hasLoadedSnapshot = false,
 
     -- Histórico de estágios por fase para visualização final
     phaseSnapshots = {}
@@ -76,6 +78,159 @@ function PipelineRunner.getAllPhasesSummary()
     return summary
 end
 
+local function findJobCoords(targetJob)
+    if not targetJob then return nil end
+    for sIdx, st in ipairs(PipelineRunner.stages) do
+        for jIdx, jb in ipairs(st.jobs) do
+            if jb == targetJob then
+                return { stageIdx = sIdx, jobIdx = jIdx }
+            end
+        end
+    end
+    return nil
+end
+
+function PipelineRunner.exportSnapshot()
+    local stagesData = {}
+    for sIdx, st in ipairs(PipelineRunner.stages) do
+        local jobsData = {}
+        for jIdx, jb in ipairs(st.jobs) do
+            local wrongCopy = {}
+            if jb.triedWrongOptions then
+                for k, v in pairs(jb.triedWrongOptions) do
+                    wrongCopy[k] = v
+                end
+            end
+            jobsData[jIdx] = {
+                id = jb.id,
+                status = jb.status,
+                progress = jb.progress,
+                willFail = jb.willFail,
+                rewarded = jb.rewarded,
+                triedWrongOptions = wrongCopy,
+                lastFeedback = jb.lastFeedback,
+                pendingFailToast = jb.pendingFailToast
+            }
+        end
+        stagesData[sIdx] = { jobs = jobsData }
+    end
+
+    local snapshotsCopy = {}
+    for phIdx, stList in pairs(PipelineRunner.phaseSnapshots) do
+        snapshotsCopy[phIdx] = cloneStages(stList)
+    end
+
+    local activePopupData = nil
+    if PipelineRunner.activePopup then
+        local coords = findJobCoords(PipelineRunner.activePopup.job)
+        if coords then
+            activePopupData = {
+                stageIdx = coords.stageIdx,
+                jobIdx = coords.jobIdx,
+                feedback = PipelineRunner.activePopup.feedback,
+                feedbackIsBad = PipelineRunner.activePopup.feedbackIsBad,
+                shakeTimer = PipelineRunner.activePopup.shakeTimer,
+                minimized = PipelineRunner.activePopup.minimized
+            }
+        end
+    end
+
+    return {
+        phaseIndex = State.currentPhaseIndex,
+        currentStageIdx = PipelineRunner.currentStageIdx,
+        currentJobIdx = PipelineRunner.currentJobIdx,
+        jobTimer = PipelineRunner.jobTimer,
+        popupDelayTimer = PipelineRunner.popupDelayTimer,
+        pendingFailureJobRef = findJobCoords(PipelineRunner.pendingFailureJob),
+        activePopup = activePopupData,
+        phaseComplete = PipelineRunner.phaseComplete,
+        phaseCompleteTimer = PipelineRunner.phaseCompleteTimer,
+        stages = stagesData,
+        phaseSnapshots = snapshotsCopy
+    }
+end
+
+function PipelineRunner.importSnapshot(data)
+    if type(data) ~= "table" then return false end
+    local phIndex = data.phaseIndex or State.currentPhaseIndex
+    local template = Phases[phIndex]
+    if not template then return false end
+
+    PipelineRunner.phase = template
+    PipelineRunner.stages = {}
+    for sIdx, st in ipairs(template.stages) do
+        local savedStage = data.stages and data.stages[sIdx]
+        local stageCopy = {
+            name = st.name,
+            jobs = {}
+        }
+        for jIdx, jb in ipairs(st.jobs) do
+            local savedJob = savedStage and savedStage.jobs and savedStage.jobs[jIdx]
+            local wrongCopy = {}
+            if savedJob and type(savedJob.triedWrongOptions) == "table" then
+                for k, v in pairs(savedJob.triedWrongOptions) do
+                    wrongCopy[k] = v
+                end
+            end
+            table.insert(stageCopy.jobs, {
+                id = jb.id,
+                name = jb.name,
+                icon = jb.icon,
+                duration = jb.duration or Constants.GAMEPLAY.JOB_STEP_DELAY,
+                failure = jb.failure,
+                willFail = savedJob and (savedJob.willFail ~= nil) and savedJob.willFail or (jb.failure ~= nil),
+                rewarded = savedJob and savedJob.rewarded or false,
+                triedWrongOptions = wrongCopy,
+                lastFeedback = savedJob and savedJob.lastFeedback or nil,
+                pendingFailToast = savedJob and savedJob.pendingFailToast or nil,
+                status = savedJob and savedJob.status or "pending",
+                progress = savedJob and savedJob.progress or 0
+            })
+        end
+        table.insert(PipelineRunner.stages, stageCopy)
+    end
+
+    PipelineRunner.currentStageIdx = data.currentStageIdx or 1
+    PipelineRunner.currentJobIdx = data.currentJobIdx or 1
+    PipelineRunner.jobTimer = data.jobTimer or 0
+    PipelineRunner.popupDelayTimer = data.popupDelayTimer or 0
+    PipelineRunner.phaseComplete = data.phaseComplete or false
+    PipelineRunner.phaseCompleteTimer = data.phaseCompleteTimer or 0
+
+    PipelineRunner.pendingFailureJob = nil
+    if type(data.pendingFailureJobRef) == "table" then
+        local st = PipelineRunner.stages[data.pendingFailureJobRef.stageIdx]
+        PipelineRunner.pendingFailureJob = st and st.jobs[data.pendingFailureJobRef.jobIdx] or nil
+    end
+
+    PipelineRunner.activePopup = nil
+    if type(data.activePopup) == "table" then
+        local ap = data.activePopup
+        local st = PipelineRunner.stages[ap.stageIdx]
+        local jb = st and st.jobs[ap.jobIdx] or nil
+        if jb and jb.failure then
+            PipelineRunner.activePopup = {
+                job = jb,
+                failure = jb.failure,
+                feedback = ap.feedback,
+                feedbackIsBad = ap.feedbackIsBad,
+                shakeTimer = ap.shakeTimer or 0,
+                minimized = ap.minimized or false
+            }
+        end
+    end
+
+    PipelineRunner.phaseSnapshots = {}
+    if type(data.phaseSnapshots) == "table" then
+        for phIdx, stList in pairs(data.phaseSnapshots) do
+            PipelineRunner.phaseSnapshots[phIdx] = cloneStages(stList)
+        end
+    end
+
+    PipelineRunner.hasLoadedSnapshot = true
+    return true
+end
+
 function PipelineRunner.loadPhase(index)
     local template = Phases[index]
     if not template then
@@ -122,6 +277,7 @@ function PipelineRunner.loadPhase(index)
     PipelineRunner.activePopup = nil
     PipelineRunner.phaseComplete = false
     PipelineRunner.phaseCompleteTimer = 0
+    PipelineRunner.hasLoadedSnapshot = false
 
     -- Inicia o primeiro job
     PipelineRunner.startCurrentJob()
@@ -158,6 +314,7 @@ end
 function PipelineRunner.advanceToNextJob()
     PipelineRunner.currentJobIdx = PipelineRunner.currentJobIdx + 1
     PipelineRunner.startCurrentJob()
+    Save.saveCurrentGame(State, PipelineRunner)
 end
 
 function PipelineRunner.openFailurePopup(job)
@@ -169,6 +326,7 @@ function PipelineRunner.openFailurePopup(job)
         shakeTimer = job.lastFeedback and 0.35 or 0,
         minimized = false
     }
+    Save.saveCurrentGame(State, PipelineRunner)
 end
 
 function PipelineRunner.togglePopupMinimized()
@@ -257,6 +415,10 @@ function PipelineRunner.selectOption(optionIndex)
         PipelineRunner.activePopup = nil
         job.willFail = true
         PipelineRunner.restartFromBeginning()
+    end
+
+    if State.gameStatus == "playing" then
+        Save.saveCurrentGame(State, PipelineRunner)
     end
 end
 

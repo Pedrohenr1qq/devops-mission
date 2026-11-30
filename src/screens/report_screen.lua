@@ -7,6 +7,7 @@ local Button = require("src.ui.button")
 local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
 local State = require("src.game.state")
+local Save = require("src.game.save")
 local Metrics = require("src.game.metrics")
 local PipelineRunner = require("src.game.pipeline_runner")
 
@@ -23,6 +24,15 @@ function ReportScreen.enter()
     ReportScreen.cachedMetrics = Metrics.calculate()
     ReportScreen.showFullPipeline = false
     ReportScreen.fullPipelineData = PipelineRunner.getAllPhasesSummary()
+
+    local phaseIdx = State.selectedPhaseIndex or State.currentPhaseIndex
+    Save.recordPhaseResult(phaseIdx, {
+        completed = (State.gameStatus == "victory"),
+        score = State.score,
+        health = State.health,
+        rank = ReportScreen.cachedMetrics.rank
+    })
+    Save.clearRun()
 
     ReportScreen.buttons = {
         Button.new({

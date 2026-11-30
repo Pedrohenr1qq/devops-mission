@@ -3,6 +3,7 @@
 local Constants = {
     BASE_WIDTH = 1280,
     BASE_HEIGHT = 720,
+    SAVE_SLOT_COUNT = 3,
 
     COLORS = {
         -- Superfícies Light
