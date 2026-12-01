@@ -8,11 +8,11 @@ function ScreenManager.register(name, screenObj)
     ScreenManager.screens[name] = screenObj
 end
 
-function ScreenManager.set(name)
+function ScreenManager.set(name, params)
     if ScreenManager.screens[name] then
         ScreenManager.current = name
         if ScreenManager.screens[name].enter then
-            ScreenManager.screens[name]:enter()
+            ScreenManager.screens[name]:enter(params)
         end
     end
 end

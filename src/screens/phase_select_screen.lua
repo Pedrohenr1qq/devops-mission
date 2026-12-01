@@ -7,6 +7,7 @@ local Button = require("src.ui.button")
 local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
 local State = require("src.game.state")
+local Save = require("src.game.save")
 local Phases = require("src.game.phases")
 local Audio = require("src.audio")
 
@@ -14,6 +15,7 @@ local PhaseSelectScreen = {
     backBtn = nil,
     cardBoxes = {},
     hoveredCard = nil,
+    progress = nil,
     time = 0
 }
 
@@ -28,6 +30,7 @@ function PhaseSelectScreen.enter()
     })
     PhaseSelectScreen.cardBoxes = {}
     PhaseSelectScreen.hoveredCard = nil
+    PhaseSelectScreen.progress = Save.loadProgress()
 end
 
 local function startPhase(index)
@@ -122,6 +125,11 @@ function PhaseSelectScreen:draw()
         Renderer.drawBadge(cx + 24, cy + 20, "FASE " .. tostring(ph.id), c.PRIMARY, c.PRIMARY_SOFT, Fonts.get(11))
         Renderer.drawBadge(cx + 96, cy + 20, "Nivel: " .. (ph.difficulty or "Normal"), diffFg, diffBg, Fonts.get(11))
 
+        local prog = PhaseSelectScreen.progress and PhaseSelectScreen.progress.phases and PhaseSelectScreen.progress.phases[i]
+        if prog and prog.completed then
+            Renderer.drawBadge(cx + 230, cy + 20, "CONCLUIDA", c.SUCCESS, c.SUCCESS_SOFT, Fonts.get(11))
+        end
+
         -- Conta quantos jobs falham nesta fase
         local failCount = 0
         local totalJobs = 0
@@ -161,10 +169,14 @@ function PhaseSelectScreen:draw()
             lg.print(st.name, sx + 38, miniY + 15)
         end
 
-        -- Rodapé do card: botão visual Jogar
+        -- Rodapé do card: botão visual Jogar + melhor pontuação se houver
         Fonts.set(12)
         lg.setColor(isHov and diffFg or c.PRIMARY)
         lg.print(string.format("Clique ou pressione [%d] para iniciar ->", i), cx + 24, cy + cardH - 30)
+        if prog and prog.bestScore ~= nil then
+            lg.setColor(c.TEXT_DIM)
+            lg.printf(string.format("Recorde: %d pts (Rank %s)", prog.bestScore, prog.bestRank or "-"), cx + 24, cy + cardH - 30, cardW - 48, "right")
+        end
     end
 
     if PhaseSelectScreen.backBtn then

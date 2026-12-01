@@ -75,4 +75,64 @@ function State.update(dt)
     State.stats.totalTime = State.stats.totalTime + dt
 end
 
+function State.exportSnapshot()
+    local eventsCopy = {}
+    for i, ev in ipairs(State.recentEvents) do
+        eventsCopy[i] = { label = ev.label, status = ev.status }
+    end
+
+    local statsCopy = {}
+    for k, v in pairs(State.stats) do
+        statsCopy[k] = v
+    end
+
+    return {
+        health = State.health,
+        score = State.score,
+        currentPhaseIndex = State.currentPhaseIndex,
+        selectedPhaseIndex = State.selectedPhaseIndex,
+        singlePhaseMode = State.singlePhaseMode,
+        totalPhases = State.totalPhases,
+        gameStatus = State.gameStatus,
+        defeatReason = State.defeatReason,
+        recentEvents = eventsCopy,
+        stats = statsCopy
+    }
+end
+
+function State.importSnapshot(data)
+    if type(data) ~= "table" then return false end
+
+    State.health = data.health or Constants.GAMEPLAY.INITIAL_HEALTH
+    State.score = data.score or Constants.GAMEPLAY.INITIAL_SCORE
+    State.currentPhaseIndex = data.currentPhaseIndex or 1
+    State.selectedPhaseIndex = data.selectedPhaseIndex or State.currentPhaseIndex
+    if data.singlePhaseMode ~= nil then
+        State.singlePhaseMode = data.singlePhaseMode
+    else
+        State.singlePhaseMode = true
+    end
+    State.totalPhases = data.totalPhases or 4
+    State.gameStatus = data.gameStatus or "playing"
+    State.defeatReason = data.defeatReason or ""
+
+    State.recentEvents = {}
+    if type(data.recentEvents) == "table" then
+        for i, ev in ipairs(data.recentEvents) do
+            State.recentEvents[i] = { label = ev.label, status = ev.status }
+        end
+    end
+
+    local s = type(data.stats) == "table" and data.stats or {}
+    State.stats = {
+        jobsPassed = s.jobsPassed or 0,
+        fixesApplied = s.fixesApplied or 0,
+        workaroundsUsed = s.workaroundsUsed or 0,
+        aggravations = s.aggravations or 0,
+        phasesCompleted = s.phasesCompleted or 0,
+        totalTime = s.totalTime or 0
+    }
+    return true
+end
+
 return State

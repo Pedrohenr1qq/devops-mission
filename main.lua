@@ -6,12 +6,16 @@ local Audio = require("src.audio")
 local Toast = require("src.ui.toast")
 local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
+local State = require("src.game.state")
+local Save = require("src.game.save")
+local PipelineRunner = require("src.game.pipeline_runner")
 
 local TitleScreen = require("src.screens.title_screen")
 local PhaseSelectScreen = require("src.screens.phase_select_screen")
 local GameScreen = require("src.screens.game_screen")
 local ManualScreen = require("src.screens.manual_screen")
 local ReportScreen = require("src.screens.report_screen")
+local SlotsScreen = require("src.screens.slots_screen")
 
 local testMode = false
 local testFrameCount = 0
@@ -36,6 +40,7 @@ function love.load(arg)
     ScreenManager.register("game", GameScreen)
     ScreenManager.register("manual", ManualScreen)
     ScreenManager.register("report", ReportScreen)
+    ScreenManager.register("slots", SlotsScreen)
 
     ScreenManager.set("title")
 end
@@ -119,6 +124,12 @@ function love.keypressed(key)
         Toast.show(isMuted and "Audio mutado" or "Audio ativado", "passed", Constants.COLORS.PRIMARY)
     else
         ScreenManager.keypressed(key)
+    end
+end
+
+function love.quit()
+    if not testMode and ScreenManager.current == "game" and State.gameStatus == "playing" then
+        Save.saveCurrentGame(State, PipelineRunner)
     end
 end
 

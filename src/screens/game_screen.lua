@@ -7,6 +7,8 @@ local Button = require("src.ui.button")
 local Viewport = require("src.ui.viewport")
 local ScreenManager = require("src.screens.screen_manager")
 local State = require("src.game.state")
+local Save = require("src.game.save")
+local Toast = require("src.ui.toast")
 local PipelineRunner = require("src.game.pipeline_runner")
 
 local GameScreen = {
@@ -14,22 +16,91 @@ local GameScreen = {
     optionBoxes = {},
     hoveredOption = nil,
     minimizeBox = nil,
-    hoveredMinimize = false
+    hoveredMinimize = false,
+    paused = false,
+    pauseButtons = {}
 }
 
-function GameScreen.enter()
+local function saveAndReturnToMenu()
+    GameScreen.paused = false
+    if State.gameStatus == "playing" and Save.saveCurrentGame(State, PipelineRunner) then
+        Toast.show("Progresso da missao salvo!", "passed", Constants.COLORS.PRIMARY)
+    end
+    ScreenManager.set("title")
+end
+
+local function buildPauseButtons()
+    local mw, mh = 360, 324
+    local mx = (Constants.BASE_WIDTH - mw) / 2
+    local my = (Constants.BASE_HEIGHT - mh) / 2
+    local bx = mx + 30
+    local bw = mw - 60
+
+    GameScreen.pauseButtons = {
+        Button.new({
+            x = bx, y = my + 78, w = bw, h = 46,
+            icon = "rocket",
+            label = "Continuar",
+            primary = true,
+            onClick = function()
+                GameScreen.paused = false
+            end
+        }),
+        Button.new({
+            x = bx, y = my + 136, w = bw, h = 46,
+            icon = "server",
+            label = "Salvar Jogo",
+            onClick = function()
+                GameScreen.paused = false
+                ScreenManager.set("slots", { mode = "save", returnTo = "game" })
+            end
+        }),
+        Button.new({
+            x = bx, y = my + 194, w = bw, h = 46,
+            icon = "git",
+            label = "Carregar Jogo",
+            disabled = not Save.hasAnySlot(),
+            onClick = function()
+                GameScreen.paused = false
+                ScreenManager.set("slots", { mode = "load", returnTo = "game" })
+            end
+        }),
+        Button.new({
+            x = bx, y = my + 252, w = bw, h = 46,
+            label = "Sair para o Menu",
+            danger = true,
+            onClick = saveAndReturnToMenu
+        })
+    }
+end
+
+function GameScreen.openPause()
+    GameScreen.paused = true
+    buildPauseButtons()
+end
+
+function GameScreen.closePause()
+    GameScreen.paused = false
+end
+
+function GameScreen.enter(params)
+    params = params or {}
+    GameScreen.paused = false
+    GameScreen.pauseButtons = {}
     GameScreen.menuBtn = Button.new({
         x = 1140, y = 18, w = 100, h = 38,
         label = "Menu",
-        onClick = function()
-            ScreenManager.set("title")
-        end
+        onClick = GameScreen.openPause
     })
     GameScreen.optionBoxes = {}
     GameScreen.hoveredOption = nil
     GameScreen.minimizeBox = nil
     GameScreen.hoveredMinimize = false
-    PipelineRunner.loadPhase(State.selectedPhaseIndex or 1)
+    if params.preserveRun or PipelineRunner.hasLoadedSnapshot then
+        PipelineRunner.hasLoadedSnapshot = false
+    else
+        PipelineRunner.loadPhase(State.selectedPhaseIndex or 1)
+    end
 end
 
 function GameScreen:update(dt)
@@ -38,10 +109,17 @@ function GameScreen:update(dt)
         return
     end
 
+    local mx, my = Viewport.getMousePosition()
+    if GameScreen.paused then
+        for _, btn in ipairs(GameScreen.pauseButtons) do
+            btn:update(mx, my)
+        end
+        return
+    end
+
     State.update(dt)
     PipelineRunner.update(dt)
 
-    local mx, my = Viewport.getMousePosition()
     if GameScreen.menuBtn then
         GameScreen.menuBtn:update(mx, my)
     end
@@ -72,6 +150,15 @@ end
 function GameScreen:mousepressed(x, y, button)
     if button ~= 1 then return end
 
+    if GameScreen.paused then
+        for _, btn in ipairs(GameScreen.pauseButtons) do
+            if btn:mousepressed(x, y, button) then
+                return
+            end
+        end
+        return
+    end
+
     if GameScreen.menuBtn and GameScreen.menuBtn:mousepressed(x, y, button) then
         return
     end
@@ -97,6 +184,33 @@ function GameScreen:mousepressed(x, y, button)
 end
 
 function GameScreen:keypressed(key)
+    if GameScreen.paused then
+        if key == "escape" then
+            GameScreen.closePause()
+        end
+        return
+    end
+
+    if key == "f5" then
+        local lastSlot = Save.getLastUsedSlot()
+        if lastSlot then
+            if Save.saveToSlot(lastSlot) then
+                Toast.show("Jogo salvo no Slot " .. tostring(lastSlot) .. "!", "passed", Constants.COLORS.SUCCESS)
+            end
+        else
+            ScreenManager.set("slots", { mode = "save", returnTo = "game" })
+        end
+        return
+    elseif key == "f9" then
+        ScreenManager.set("slots", { mode = "load", returnTo = "game" })
+        return
+    end
+
+    if key == "escape" then
+        GameScreen.openPause()
+        return
+    end
+
     local popup = PipelineRunner.activePopup
     if popup then
         if key == "tab" or key == "m" then
@@ -110,8 +224,6 @@ function GameScreen:keypressed(key)
             elseif key == "d" then PipelineRunner.selectOption(4)
             end
         end
-    elseif key == "escape" then
-        ScreenManager.set("title")
     end
 end
 
@@ -578,12 +690,36 @@ local function drawFailureModal()
     end
 end
 
+local function drawPauseModal()
+    if not GameScreen.paused then return end
+    local lg = love.graphics
+    local c = Constants.COLORS
+
+    lg.setColor(c.MODAL_BACKDROP)
+    lg.rectangle("fill", 0, 0, Constants.BASE_WIDTH, Constants.BASE_HEIGHT)
+
+    local mw, mh = 360, 324
+    local mx = (Constants.BASE_WIDTH - mw) / 2
+    local my = (Constants.BASE_HEIGHT - mh) / 2
+    Renderer.drawCard(mx, my, mw, mh, 16, c.BG_SURFACE, c.PRIMARY, 2, true)
+
+    Fonts.set(22)
+    lg.setColor(c.TEXT_MAIN)
+    lg.printf("Jogo Pausado", mx, my + 24, mw, "center")
+
+    Fonts.set(14)
+    for _, btn in ipairs(GameScreen.pauseButtons) do
+        btn:draw()
+    end
+end
+
 function GameScreen:draw()
     Renderer.drawSubtleGrid(Constants.BASE_WIDTH, Constants.BASE_HEIGHT, 48)
     drawTopBar()
     drawPipelineGraph()
     drawBottomStrip()
     drawFailureModal()
+    drawPauseModal()
 end
 
 return GameScreen
