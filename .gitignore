@@ -5,41 +5,24 @@
 *.swo
 *~
 .DS_Store
-Thumbs.db
-Desktop.ini
 
-# Python (scripts/generate_sfx.py)
+# Python
 __pycache__/
 *.py[cod]
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
 
-# Lua / LuaRocks
-luac.out
-*.rock
-lua_modules/
-
-# Love2D Builds / Dist / Releases
+# Love2D Builds / Dist
 *.love
-*.exe
-*.AppImage
-*.appimage
 dist/
 build/
 build_cache/
-releases/
 
-# Logs, Temporários e Segredos Locais
+# LaTeX Auxiliares
+*.aux
 *.log
-*.tmp
-*.bak
-.env
-.env.local
-
-# Documentação local de agentes e specs
-AGENTS.md
-ESPECIFICACAO.md
-SPEC_*.md
-spec.md
+*.out
+*.toc
+*.bbl
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.fls
