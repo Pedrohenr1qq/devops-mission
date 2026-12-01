@@ -15,3 +15,14 @@ __pycache__/
 dist/
 build/
 build_cache/
+
+# LaTeX Auxiliares
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.fls
